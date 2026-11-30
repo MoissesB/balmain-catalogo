@@ -112,11 +112,11 @@
         </aside>
       </div>
       <nav class="balmain-catalog-dock__brands" aria-label="Cambiar catálogo de marca">
-        <a href="${alfredUrl}" target="_top" aria-label="Abrir Alfred Kerbs"><img src="${portalUrl}/assets/alfred-kerbs-logo.png" alt=""></a>
-        <a class="is-current" href="${balmainUrl}" target="_top" aria-label="Abrir Balmain Eyewear" aria-current="page"><img src="${portalUrl}/assets/balmain-logo-transparent.png" alt=""></a>
-        <a class="balmain-catalog-dock__silhouette" href="${silhouetteUrl}" target="_top" aria-label="Abrir Silhouette"><img src="${portalUrl}/assets/logos/silhouette-on-light.png" alt="Silhouette"></a>
-        <a class="balmain-catalog-dock__jisco" href="${jiscoUrl}" target="_top" aria-label="Abrir JISCO"><img src="${portalUrl}/assets/jisco-logo-original.png" alt="JISCO"></a>
         <a class="balmain-catalog-dock__akoni" href="${akoniUrl}" target="_top" aria-label="Abrir la portada de Akoni"><strong>AKONI</strong></a>
+        <a class="balmain-catalog-dock__silhouette" href="${silhouetteUrl}" target="_top" aria-label="Abrir Silhouette"><img src="${portalUrl}/assets/logos/silhouette-on-light.png" alt="Silhouette"></a>
+        <a class="is-current" href="${balmainUrl}" target="_top" aria-label="Abrir Balmain Eyewear" aria-current="page"><img src="${portalUrl}/assets/balmain-logo-transparent.png" alt=""></a>
+        <a class="balmain-catalog-dock__jisco" href="${jiscoUrl}" target="_top" aria-label="Abrir JISCO"><img src="${portalUrl}/assets/jisco-logo-original.png" alt="JISCO"></a>
+        <a href="${alfredUrl}" target="_top" aria-label="Abrir Alfred Kerbs"><img src="${portalUrl}/assets/alfred-kerbs-logo.png" alt=""></a>
       </nav>
       <span class="balmain-catalog-dock__order-slot"><button class="balmain-global-order" type="button" data-balmain-global-order>MI SELECCIÓN <b data-balmain-global-count>0</b></button></span>
     `;
