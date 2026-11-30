@@ -3,7 +3,8 @@
   const MINIMUM_PER_BRAND = 50;
   const SPECIAL_ORDER_CODE = "DAN2026";
   const brandMinimum = (brand) => ["jisco", "akoni"].includes(brand) ? 0 : MINIMUM_PER_BRAND;
-  const HERO_PROGRESS_KEY = "innova-boutique-hero-progress-v3";
+  const HERO_PROGRESS_KEY = "innova-boutique-hero-progress-v4";
+  const LEGACY_HERO_PROGRESS_KEY = "innova-boutique-hero-progress-v3";
   const config = window.INNOVA_BOUTIQUE_CONFIG || { brands: {} };
   if (config.maintenanceMode) {
     document.documentElement.classList.add("maintenance-active");
@@ -146,8 +147,14 @@
   let heroFilmIndex = 0;
   const heroFilmOffsets = (() => {
     try {
-      const stored = JSON.parse(window.sessionStorage.getItem(HERO_PROGRESS_KEY) || "[]");
-      return heroVideos.map((_, index) => Math.max(0, Number(stored[index]) || 0));
+      const stored = JSON.parse(window.sessionStorage.getItem(HERO_PROGRESS_KEY) || "null")
+        || JSON.parse(window.sessionStorage.getItem(LEGACY_HERO_PROGRESS_KEY) || "{}");
+      const legacyBrands = ["alfred-kerbs", "balmain", "silhouette", "jisco", "akoni"];
+      return heroVideos.map((video) => {
+        const brand = video.dataset.heroVideo;
+        const offset = Array.isArray(stored) ? stored[legacyBrands.indexOf(brand)] : stored[brand];
+        return Math.max(0, Number(offset) || 0);
+      });
     } catch {
       return heroVideos.map(() => 0);
     }
@@ -175,7 +182,9 @@
     heroFilmTimer = window.setTimeout(() => {
       heroVideos[heroFilmIndex]?.pause();
       heroFilmOffsets[heroFilmIndex] += HERO_SEGMENT_SECONDS;
-      window.sessionStorage.setItem(HERO_PROGRESS_KEY, JSON.stringify(heroFilmOffsets));
+      window.sessionStorage.setItem(HERO_PROGRESS_KEY, JSON.stringify(Object.fromEntries(
+        heroVideos.map((video, index) => [video.dataset.heroVideo, heroFilmOffsets[index]])
+      )));
       const nextIndex = (heroFilmIndex + 1) % heroVideos.length;
       showHeroFilm(nextIndex);
     }, HERO_DWELL_MS);
