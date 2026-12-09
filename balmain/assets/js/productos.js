@@ -778,7 +778,7 @@
             <div><dt>${t("color")}</dt><dd id="selectedVariantColor">${escapeHtml(pick(firstVariant.color))}</dd></div>
           </dl>
           <div class="hero-actions">
-            <button class="button button-dark" id="addToBoutiqueOrder" type="button">Añadir al pedido</button>
+            <button class="button button-dark" id="addToBoutiqueOrder" type="button">${pick({es:'Añadir al pedido',en:'Add to order',fr:'Ajouter à la commande'})}</button>
             <a class="button button-dark" id="productWhatsApp" href="${productWhatsapp}" target="_blank" rel="noopener">${productCtaText}</a>
             <a class="button button-outline" href="mailto:${contact().email}?subject=${encodeURIComponent(`Consulta B2B ${product.nombre}`)}">${t("emailInnova")}</a>
           </div>
@@ -896,11 +896,13 @@
       bindGallery(images.length ? images : allImages(product));
     }
 
-    document.getElementById("addToBoutiqueOrder")?.addEventListener("click", (event) => {
-      window.BalmainOrder?.addProduct(product, selectedVariantIndex, 1);
+    document.getElementById("addToBoutiqueOrder")?.addEventListener("click", async (event) => {
       const button = event.currentTarget;
-      button.textContent = "Añadir más unidades";
-      button.classList.add("button-boutique-added");
+      button.disabled=true;
+      try {
+        const result=await window.BalmainOrder?.addProduct(product, selectedVariantIndex, 1);
+        if(result?.added!==false){button.textContent=pick({es:'Añadir más unidades',en:'Add more units',fr:'Ajouter des unités'});button.classList.add("button-boutique-added");}
+      } finally {button.disabled=false;}
     });
 
     document.querySelectorAll("[data-variant-index]").forEach((button) => {

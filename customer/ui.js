@@ -137,7 +137,7 @@
   window.INNOVA_CUSTOMER_OWNER=()=>profile&&!profile.new?profile.id:null;
   try{
     await window.INNOVA_CUSTOMER_STORAGE.ready;
-    if(window.INNOVA_CUSTOMER_CONFIG.backendEnabled){const module=await import(new URL('internal.mjs',base));service=await module.connect(window.INNOVA_CUSTOMER_CONFIG.endpoint);}
+    if(window.INNOVA_CUSTOMER_CONFIG.backendEnabled){const module=await import(new URL('internal.mjs?v=20261209-live3',base));service=await module.connect(window.INNOVA_CUSTOMER_CONFIG.endpoint);}
     else service={...window.INNOVA_CUSTOMER_STORAGE,mode:'local'};
     profile=await service.execute({action:'active'});
     service.changes.addEventListener('message',async()=>{
