@@ -15,7 +15,7 @@
     <title>Innova Boutique · Luxury Eyewear Portfolio</title>
     <script>if(new URLSearchParams(location.search).has('embeddedOrder'))document.documentElement.classList.add('is-embedded-order');</script>
     <link rel="stylesheet" href="styles.css?v=20261111-marquee-refine">
-    <script src="config.js?v=20261130-home-brand-order"></script>
+    <script src="config.js?v=20261209-cart-repair"></script>
     <script src="meta-pixel.js?v=20260826-pageview"></script>
     <script defer src="innova-analytics.js?v=20261204-ga4"></script>
 </head>
@@ -135,9 +135,9 @@
         <a href="#innova">Innova Eyewear</a>
       </nav>
       <div class="portal-language" aria-label="Idioma" data-no-translate>
-        <button type="button" data-language="es" aria-pressed="true">ES</button>
-        <button type="button" data-language="en" aria-pressed="false">EN</button>
-        <button type="button" data-language="fr" aria-pressed="false">FR</button>
+        <button type="button" data-language="es" translate="no" data-no-translate aria-pressed="true">ES</button>
+        <button type="button" data-language="en" translate="no" data-no-translate aria-pressed="false">EN</button>
+        <button type="button" data-language="fr" translate="no" data-no-translate aria-pressed="false">FR</button>
       </div>
       <button class="global-menu-toggle" type="button" data-global-menu-toggle aria-label="Abrir menú">Menú</button>
     </header>
@@ -523,7 +523,7 @@
 
     <script>
       (async function () {
-        const version = "20261130-home-brand-order";
+        const version = "20261209-cart-repair";
         const alternate = "https://moissesb.github.io/balmain-catalogo/";
         const steps = [
           ["config.js", () => Boolean(window.INNOVA_BOUTIQUE_CONFIG)],
@@ -531,6 +531,7 @@
           ["catalog-showcase-data.js", () => Boolean(window.INNOVA_SHOWCASE_PRODUCTS)],
           ["fw26-showcase.js"],
           ["i18n.js", () => Boolean(window.INNOVA_I18N)],
+          ["order-store.js", () => Boolean(window.INNOVA_ORDER_STORE)],
           ["app.js"],
         ];
         function load(url) {

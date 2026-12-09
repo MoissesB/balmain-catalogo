@@ -1,8 +1,8 @@
 (function () {
   const local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
   const alfredProductionUrl = "https://alfred-kerbs-innova-eyewear.moisses.chatgpt.site/";
-  const silhouetteProductionUrl = "https://moissesb.github.io/innova-silhouette-catalogo/";
-  const jiscoProductionUrl = "https://moissesb.github.io/innova-jisco-catalogo/";
+  const silhouetteProductionUrl = "https://thalia-innova.com/innova-silhouette-catalogo/";
+  const jiscoProductionUrl = "https://thalia-innova.com/innova-jisco-catalogo/";
   const akoniProductionUrl = "https://thalia-innova.com/innova-akoni-catalogo/";
   window.INNOVA_BOUTIQUE_CONFIG = {
     local,

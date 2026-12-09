@@ -464,7 +464,6 @@
   let codeFeedback = "";
 
   function saveOrder() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
     renderOrder();
   }
 
@@ -593,6 +592,7 @@
     }
     document.querySelectorAll("[data-client]").forEach((field) => {
       const key = field.dataset.client;
+      if (document.activeElement !== field) field.value = order.client[key] || "";
       const message = clientErrors[key] || "";
       field.toggleAttribute("aria-invalid", Boolean(message));
       field.closest("label")?.classList.toggle("has-error", Boolean(message));
@@ -617,7 +617,7 @@
     if (minimumNote) {
       minimumNote.textContent = special ? "Pedido especial: sin mínimo de piezas. Disponibilidad y condiciones sujetas a confirmación comercial." : incomplete.length
         ? `Pendiente: ${incomplete.map(([brand, total]) => `${brandLabels[brand] || brand} ${total}/${brandMinimum(brand)}`).join(" · ")}`
-        : order.items.length ? translate("Mínimos comerciales completados para las marcas que los requieren.") : translate(`${MINIMUM_PER_BRAND} piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.`);
+        : order.items.length ? "Mínimos comerciales completados para las marcas que los requieren." : `${MINIMUM_PER_BRAND} piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.`;
       minimumNote.classList.toggle("is-complete", order.items.length > 0 && incomplete.length === 0);
     }
 
@@ -635,16 +635,16 @@
 
     itemsRoot.innerHTML = Object.entries(groupItemsByBrand(order.items)).map(([brand, items]) => `
       <section class="order-brand-group">
-        <h3>${escapeHtml(brandLabels[brand] || brand)} <span>${special || !brandMinimum(brand) ? totals[brand] : `${totals[brand]}/${brandMinimum(brand)}`} ${translate("piezas")}</span></h3>
+        <h3>${escapeHtml(brandLabels[brand] || brand)} <span>${special || !brandMinimum(brand) ? totals[brand] : `${totals[brand]}/${brandMinimum(brand)}`} ${totals[brand] === 1 && (special || !brandMinimum(brand)) ? "pieza" : "piezas"}</span></h3>
         <div class="brand-minimum ${special || totals[brand] >= brandMinimum(brand) ? "is-complete" : ""}">
           <span><i style="width:${special || !brandMinimum(brand) ? 100 : Math.min(100, (totals[brand] / brandMinimum(brand)) * 100)}%"></i></span>
-          <small>${special ? "Pedido especial · sujeto a confirmación" : brandMinimum(brand) ? (totals[brand] >= brandMinimum(brand) ? "Mínimo completado" : `Faltan ${brandMinimum(brand) - totals[brand]} piezas`) : translate("Sin mínimo configurado · sujeto a confirmación comercial")}</small>
+          <small>${special ? "Pedido especial · sujeto a confirmación" : brandMinimum(brand) ? (totals[brand] >= brandMinimum(brand) ? "Mínimo completado" : `Faltan ${brandMinimum(brand) - totals[brand]} piezas`) : "Sin mínimo configurado · sujeto a confirmación comercial"}</small>
         </div>
         ${items.map((item) => `
           <article>
             ${item.image ? `<img src="${escapeHtml(resolveOrderItemImage(item))}" alt="">` : `<div class="order-placeholder">${escapeHtml((brandLabels[item.brand] || item.brand).slice(0, 2))}</div>`}
-            <div><b>${escapeHtml(item.name || item.model)}</b><span>${escapeHtml(item.sku || "")}${item.color ? ` · ${escapeHtml(item.color)}` : ""}</span></div>
-            <label><span>Cantidad</span><input type="number" min="1" max="999" value="${Number(item.quantity) || 1}" data-order-quantity="${escapeHtml(item.key)}"></label>
+            <div data-no-translate translate="no"><b>${escapeHtml(item.name || item.model)}</b><span>${escapeHtml(item.sku || "")}${item.color ? ` · ${escapeHtml(item.color)}` : ""}</span></div>
+            <label><span>Cantidad</span><input type="number" min="1" max="999" step="1" value="${Number(item.quantity) || 1}" data-order-quantity="${escapeHtml(item.key)}"></label>
             <button type="button" data-order-remove="${escapeHtml(item.key)}" aria-label="Quitar ${escapeHtml(item.name || item.model)}">×</button>
           </article>`).join("")}
       </section>`).join("");
@@ -654,8 +654,11 @@
         if (input.value === "") return;
         const item = order.items.find((entry) => entry.key === input.dataset.orderQuantity);
         if (!item) return;
-        item.quantity = Math.max(1, Math.min(999, Number(input.value) || 1));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
+        const value = Math.max(1, Math.min(999, Math.trunc(Number(input.value)) || 1));
+        order = window.INNOVA_ORDER_STORE.update(current => {
+          const entry = current.items.find(entry => entry.key === input.dataset.orderQuantity);
+          if (entry) entry.quantity = value;
+        });
       };
       input.addEventListener("input", persistQuantity);
       input.addEventListener("change", () => {
@@ -665,7 +668,9 @@
     });
     itemsRoot.querySelectorAll("[data-order-remove]").forEach((button) => {
       button.addEventListener("click", () => {
-        order.items = order.items.filter((item) => item.key !== button.dataset.orderRemove);
+        order = window.INNOVA_ORDER_STORE.update(current => {
+          current.items = current.items.filter(item => item.key !== button.dataset.orderRemove);
+        });
         saveOrder();
       });
     });
@@ -673,6 +678,10 @@
 
   function setDrawer(open) {
     if (!shell) return;
+    if (open) {
+      order = readOrder();
+      renderOrder();
+    }
     shell.hidden = !open;
     document.body.classList.toggle("order-open", open);
     if (open) shell.querySelector("[data-order-close]")?.focus();
@@ -706,8 +715,7 @@
     const key = field.dataset.client;
     field.value = order.client[key] || "";
     field.addEventListener("input", () => {
-      order.client[key] = field.value;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
+      order = window.INNOVA_ORDER_STORE.update(current => { current.client[key] = field.value; });
       renderOrder();
     });
   });
@@ -726,7 +734,7 @@
         renderOrder();
         return;
       }
-      order.specialCode = SPECIAL_ORDER_CODE;
+      order = window.INNOVA_ORDER_STORE.update(current => { current.specialCode = SPECIAL_ORDER_CODE; });
       specialCodeField.value = SPECIAL_ORDER_CODE;
       codeFeedback = "";
       saveOrder();
@@ -736,7 +744,7 @@
       if (event.key === "Enter") { event.preventDefault(); applySpecialCode(); }
     });
     document.querySelector("[data-order-code-remove]")?.addEventListener("click", () => {
-      order.specialCode = "";
+      order = window.INNOVA_ORDER_STORE.update(current => { current.specialCode = ""; });
       specialCodeField.value = "";
       codeFeedback = "";
       saveOrder();
@@ -759,23 +767,12 @@
     if (event.data.type === "innova-boutique:replace-brand") {
       const brand = String(event.data.brand || "");
       if (!brand) return;
-      order.items = order.items.filter((entry) => entry.brand !== brand);
-      (Array.isArray(event.data.items) ? event.data.items : []).forEach((item) => {
-        const key = String(item.key || `${brand}:${item.sku || item.productId}`);
-        order.items.push({ ...item, brand, key, quantity: Math.max(1, Number(item.quantity) || 1) });
-      });
-      Object.entries(event.data.client || {}).forEach(([key, value]) => {
-        if (typeof value === "string" && value.trim()) order.client[key] = value;
-      });
-      saveOrder();
-      return;
+      order = window.INNOVA_ORDER_STORE.snapshot(brand, event.data.items, event.data.client);
+    } else {
+      if (!event.data.item?.brand) return;
+      order = window.INNOVA_ORDER_STORE.add(event.data.item);
     }
-    const item = event.data.item;
-    const key = String(item.key || `${item.brand}:${item.sku || item.productId}`);
-    const existing = order.items.find((entry) => entry.key === key);
-    if (existing) existing.quantity += Math.max(1, Number(item.quantity) || 1);
-    else order.items.push({ ...item, key, quantity: Math.max(1, Number(item.quantity) || 1) });
-    saveOrder();
+    renderOrder();
   });
 
   async function downloadPdf() {
@@ -1011,7 +1008,7 @@
           drawContained(page, brandLogos[brand], margin + 14, y - 28, 108, 18);
         }
         drawText((brandLabels[brand] || brand).toUpperCase(), margin + 140, y - 24, 8, bold, white);
-        drawText(`${brandTotal} PIEZAS  ·  ${specialOrderEnabled() ? "CODIGO ESPECIAL" : brandMinimum(brand) ? "MINIMO COMPLETADO" : "A CONFIRMAR"}`, 360, y - 23, 7, bold, white);
+        drawText(`${brandTotal} ${brandTotal === 1 ? "PIEZA" : "PIEZAS"}  ·  ${specialOrderEnabled() ? "CODIGO ESPECIAL" : brandMinimum(brand) ? "MINIMO COMPLETADO" : "A CONFIRMAR"}`, 360, y - 23, 7, bold, white);
         y -= 50;
 
         for (const item of items) {
@@ -1052,7 +1049,7 @@
             });
           }
           drawText(String(item.quantity), 503, cardBottom + 48, 14, bold, black);
-          drawText("PIEZAS", 493, cardBottom + 33, 6, bold, gray);
+          drawText(Number(item.quantity) === 1 ? "PIEZA" : "PIEZAS", 493, cardBottom + 33, 6, bold, gray);
           y -= cardHeight + 8;
         }
         y -= 14;
@@ -1126,4 +1123,10 @@
   document.querySelector("[data-order-pdf]")?.addEventListener("click", downloadPdf);
   renderOrder();
   if (window.location.hash === "#pedido") setDrawer(true);
+  window.addEventListener("hashchange", () => {
+    if (window.location.hash === "#pedido") setDrawer(true);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && shell && !shell.hidden) setDrawer(false);
+  });
 })();

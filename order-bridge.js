@@ -1,49 +1,12 @@
 (function () {
-  const STORAGE_KEY = "innova-boutique-order-v1";
+  // In an embedded catalogue the first-party wrapper is the sole writer.
+  // Its hidden grandchild bridge must not replay delayed startup snapshots.
+  if (window.parent !== window.top) return;
   const config = window.INNOVA_BOUTIQUE_CONFIG || {};
   const allowed = new Set(config.allowedOrigins || [window.location.origin]);
 
-  function readOrder() {
-    try {
-      const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      return value && Array.isArray(value.items) ? value : { items: [], client: {} };
-    } catch {
-      return { items: [], client: {} };
-    }
-  }
-
-  function mergeClient(order, client) {
-    if (!client || typeof client !== "object") return order;
-    order.client = { ...(order.client || {}) };
-    for (const [field, value] of Object.entries(client)) {
-      if (typeof value === "string" && value.trim()) order.client[field] = value;
-    }
-    return order;
-  }
-
-  function saveItem(item) {
-    const order = readOrder();
-    const key = String(item.key || `${item.brand}:${item.sku || item.productId}`);
-    const quantity = Math.max(1, Math.min(999, Number(item.quantity) || 1));
-    const existing = order.items.find((entry) => entry.key === key);
-    if (existing) existing.quantity = Math.min(999, existing.quantity + quantity);
-    else order.items.push({ ...item, key, quantity });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
-    return order;
-  }
-
-  function replaceBrandItems(brand, items, client) {
-    const order = mergeClient(readOrder(), client);
-    order.items = order.items.filter((item) => item.brand !== brand);
-    for (const item of items) {
-      if (!item || item.brand !== brand) continue;
-      const key = String(item.key || `${brand}:${item.sku || item.productId}`);
-      const quantity = Math.max(1, Math.min(999, Number(item.quantity) || 1));
-      order.items.push({ ...item, brand, key, quantity });
-    }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(order));
-    return order;
-  }
+  const saveItem = item => window.INNOVA_ORDER_STORE.add(item);
+  const replaceBrandItems = (brand, items, client) => window.INNOVA_ORDER_STORE.snapshot(brand, items, client);
 
   function notifySource(event, order) {
     event.source?.postMessage({

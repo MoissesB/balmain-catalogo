@@ -6,6 +6,32 @@
     : "es";
 
   const en = {
+    "SELECCIÓN PROFESIONAL": "PROFESSIONAL SELECTION",
+    "Tu pedido multimarcas comienza en cada catálogo.": "Start your selection in any brand catalogue.",
+    "Entra en Alfred Kerbs, Balmain, Silhouette, JISCO o Akoni y añade las referencias que quieras revisar con Innova.": "Explore Alfred Kerbs, Balmain, Silhouette, JISCO or Akoni and add the frames you would like to discuss with Innova.",
+    "Explorar marcas →": "Explore brands →",
+    "Código de pedido especial": "Special order code",
+    "Introduce tu código": "Enter your code",
+    "Aplicar": "Apply",
+    "Quitar cupón": "Remove code",
+    "Con un código autorizado puedes preparar un pedido de cualquier cantidad. Sujeto a confirmación comercial.": "An authorised code lets you prepare a selection of any quantity, subject to commercial approval.",
+    "Código aplicado: puedes descargar el PDF con cualquier cantidad. Pedido sujeto a confirmación de Innova.": "Code applied. You can download the PDF with any quantity, subject to confirmation by Innova.",
+    "Pulsa Aplicar para activar el código.": "Select Apply to activate your code.",
+    "Código no reconocido. Se mantienen los mínimos habituales.": "Code not recognised. The usual minimum quantities still apply.",
+    "Código aplicado. Pedido de cualquier cantidad listo para preparar y consultar con Innova.": "Code applied. Your selection is ready to send to Innova for review, with no minimum quantity.",
+    "Pedido especial: sin mínimo de piezas. Disponibilidad y condiciones sujetas a confirmación comercial.": "Special order: no minimum quantity. Availability and terms are subject to commercial confirmation.",
+    "Pedido especial · sujeto a confirmación": "Special order · subject to confirmation",
+    "50 piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.": "A minimum of 50 pieces per brand applies to Alfred Kerbs, Balmain and Silhouette. No minimum is set for JISCO or Akoni.",
+    "Añade productos a la selección.": "Add products to your selection.",
+    "Contactar a Innova para enviar el PDF →": "Contact Innova to send your PDF →",
+    "Preparando imágenes y datos del pedido…": "Preparing product images and order details…",
+    "nombre y apellido": "full name",
+    "empresa": "company",
+    "nombre de la óptica": "optical practice name",
+    "correo profesional": "professional email",
+    "teléfono": "phone number",
+    "ciudad": "city",
+    "país": "country",
     "AKONI": "AKONI",
     "01 · Suiza / Japón": "01 · Switzerland / Japan",
     "01 · SUIZA / JAPÓN": "01 · SWITZERLAND / JAPAN",
@@ -133,14 +159,16 @@
     "Observaciones": "Notes",
     "Total": "Total",
     "piezas ·": "pieces ·",
-    "marcas listas": "brands at minimum",
-    "marca lista": "brand at minimum",
+    "marcas listas": "brands ready",
+    "marca lista": "brand ready",
     "50 piezas mínimas por marca.": "50-piece minimum per brand.",
     "50 piezas mínimas por marca, excepto JISCO.": "50-piece minimum per brand, except JISCO.",
     "50 piezas mínimas por marca, excepto JISCO, sin mínimo configurado.": "50-piece minimum per brand, except JISCO, which has no configured minimum.",
     "Mínimos comerciales completados para las marcas que los requieren.": "Commercial minimums met for the brands that require them.",
     "Sin mínimo configurado · sujeto a confirmación comercial": "No configured minimum · subject to commercial confirmation",
     "piezas": "pieces",
+    "pieza": "piece",
+    "1 pieza": "1 piece",
     "Descargar pedido en PDF": "Download selection PDF",
     "Este campo es obligatorio.": "This field is required.",
     "El correo profesional es obligatorio.": "Professional email is required.",
@@ -168,6 +196,33 @@
   };
 
   const fr = {
+    ...en,
+    "SELECCIÓN PROFESIONAL": "SÉLECTION PROFESSIONNELLE",
+    "Tu pedido multimarcas comienza en cada catálogo.": "Commencez votre sélection dans le catalogue de votre choix.",
+    "Entra en Alfred Kerbs, Balmain, Silhouette, JISCO o Akoni y añade las referencias que quieras revisar con Innova.": "Découvrez Alfred Kerbs, Balmain, Silhouette, JISCO ou Akoni et ajoutez les références que vous souhaitez examiner avec Innova.",
+    "Explorar marcas →": "Découvrir les marques →",
+    "Código de pedido especial": "Code de commande spéciale",
+    "Introduce tu código": "Saisissez votre code",
+    "Aplicar": "Appliquer",
+    "Quitar cupón": "Retirer le code",
+    "Con un código autorizado puedes preparar un pedido de cualquier cantidad. Sujeto a confirmación comercial.": "Un code autorisé vous permet de préparer une sélection sans quantité minimale, sous réserve de validation commerciale.",
+    "Código aplicado: puedes descargar el PDF con cualquier cantidad. Pedido sujeto a confirmación de Innova.": "Code appliqué. Vous pouvez télécharger le PDF sans quantité minimale, sous réserve de confirmation par Innova.",
+    "Pulsa Aplicar para activar el código.": "Cliquez sur Appliquer pour activer votre code.",
+    "Código no reconocido. Se mantienen los mínimos habituales.": "Code non reconnu. Les quantités minimales habituelles restent applicables.",
+    "Código aplicado. Pedido de cualquier cantidad listo para preparar y consultar con Innova.": "Code appliqué. Votre sélection est prête à être soumise à Innova, sans quantité minimale.",
+    "Pedido especial: sin mínimo de piezas. Disponibilidad y condiciones sujetas a confirmación comercial.": "Commande spéciale : aucune quantité minimale. La disponibilité et les conditions commerciales restent à confirmer.",
+    "Pedido especial · sujeto a confirmación": "Commande spéciale · sous réserve de confirmation",
+    "50 piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.": "Minimum de 50 pièces par marque pour Alfred Kerbs, Balmain et Silhouette. Aucun minimum n’est fixé pour JISCO ou Akoni.",
+    "Añade productos a la selección.": "Ajoutez des produits à votre sélection.",
+    "Contactar a Innova para enviar el PDF →": "Contacter Innova pour envoyer le PDF →",
+    "Preparando imágenes y datos del pedido…": "Préparation des images et des informations de la commande…",
+    "nombre y apellido": "nom et prénom",
+    "empresa": "entreprise",
+    "nombre de la óptica": "nom du magasin d’optique",
+    "correo profesional": "e-mail professionnel",
+    "teléfono": "numéro de téléphone",
+    "ciudad": "ville",
+    "país": "pays",
     "AKONI": "AKONI",
     "Novedades": "Nouveautés",
     "Explorar Akoni": "Explorer Akoni",
@@ -177,7 +232,6 @@
     "Una relación comercial. Cinco universos de marca.": "Une relation commerciale. Cinq univers de marque.",
     "JISCO y Akoni no tienen mínimo configurado.": "JISCO et Akoni n’ont pas de minimum configuré.",
     "50 piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.": "Minimum de 50 pièces pour Alfred Kerbs, Balmain et Silhouette. Aucun minimum configuré pour JISCO et Akoni.",
-    ...en,
     "01 · Suiza / Japón": "01 · Suisse / Japon",
     "01 · SUIZA / JAPÓN": "01 · SUISSE / JAPON",
     "02 · Austria": "02 · Autriche",
@@ -292,14 +346,16 @@
     "País *": "Pays *",
     "Observaciones": "Remarques",
     "piezas ·": "pièces ·",
-    "marcas listas": "marques au seuil",
-    "marca lista": "marque au seuil",
+    "marcas listas": "marques prêtes",
+    "marca lista": "marque prête",
     "50 piezas mínimas por marca.": "Minimum de 50 pièces par marque.",
     "50 piezas mínimas por marca, excepto JISCO.": "Minimum de 50 pièces par marque, sauf JISCO.",
     "50 piezas mínimas por marca, excepto JISCO, sin mínimo configurado.": "Minimum de 50 pièces par marque, sauf JISCO, sans minimum configuré.",
     "Mínimos comerciales completados para las marcas que los requieren.": "Seuils commerciaux atteints pour les marques concernées.",
     "Sin mínimo configurado · sujeto a confirmación comercial": "Sans minimum configuré · sous réserve de confirmation commerciale",
     "piezas": "pièces",
+    "pieza": "pièce",
+    "1 pieza": "1 pièce",
     "Descargar pedido en PDF": "Télécharger la sélection en PDF",
     "Este campo es obligatorio.": "Ce champ est obligatoire.",
     "El correo profesional es obligatorio.": "L’e-mail professionnel est obligatoire.",
@@ -329,7 +385,6 @@
   const dictionaries = { en, fr };
   const textSources = new WeakMap();
   const attributeSources = new WeakMap();
-  let lastLocale = "es";
   let observer;
   let frame = 0;
 
@@ -338,9 +393,22 @@
     const exact = dictionaries[target][source];
     if (exact) return exact;
 
+    // Translate complete validation messages from their Spanish source, rather than
+    // translating just the prefix and leaving the rest in another language.
+    const unavailable = "No se puede descargar todavía. ";
+    if (source.startsWith(unavailable)) {
+      const prefix = target === "en" ? "The PDF cannot be downloaded yet. " : "Le PDF ne peut pas encore être téléchargé. ";
+      return prefix + source.slice(unavailable.length).split(/(?<=\.)\s+/).map(part => translateCore(part, target)).join(" ");
+    }
+    const review = source.match(/^Revisa: (.+)\.$/);
+    if (review) {
+      const fields = review[1].split(", ").map(field => translateCore(field, target)).join(", ");
+      return `${target === "en" ? "Check: " : "Vérifiez : "}${fields}.`;
+    }
+
     const replacements = target === "en"
       ? [
-          [/^(\d+) piezas$/, "$1 pieces"],
+          [/^(\d+(?:\/\d+)?) piezas$/, "$1 pieces"],
           [/^Faltan (\d+) piezas$/, "$1 pieces remaining"],
           [/^Completa 50 piezas en (.+)\.$/, "Reach 50 pieces for $1."],
           [/^Revisa: (.+)\.$/, "Review: $1."],
@@ -349,7 +417,7 @@
           [/^Quitar (.+)$/, "Remove $1"]
         ]
       : [
-          [/^(\d+) piezas$/, "$1 pièces"],
+          [/^(\d+(?:\/\d+)?) piezas$/, "$1 pièces"],
           [/^Faltan (\d+) piezas$/, "$1 pièces restantes"],
           [/^Completa 50 piezas en (.+)\.$/, "Atteignez 50 pièces pour $1."],
           [/^Revisa: (.+)\.$/, "Vérifiez : $1."],
@@ -375,19 +443,13 @@
   function translateTextNode(node) {
     if (skipText(node)) return;
     const current = node.nodeValue || "";
-    let source = textSources.get(node);
-    if (source === undefined) {
-      source = current;
-      textSources.set(node, source);
-    } else {
-      const previous = preserveWhitespace(source, lastLocale);
-      const next = preserveWhitespace(source, locale);
-      if (current !== previous && current !== next) {
-        source = current;
-        textSources.set(node, source);
-      }
+    let record = textSources.get(node);
+    if (!record || (current !== record.rendered && current !== record.source)) {
+      record = { source: current, rendered: current };
+      textSources.set(node, record);
     }
-    const translated = preserveWhitespace(source);
+    const translated = preserveWhitespace(record.source);
+    record.rendered = translated;
     if (translated !== current) node.nodeValue = translated;
   }
 
@@ -401,19 +463,13 @@
     names.forEach((name) => {
       const current = element.getAttribute(name);
       if (current === null) return;
-      let source = sources.get(name);
-      if (source === undefined) {
-        source = current;
-        sources.set(name, source);
-      } else {
-        const previous = translateCore(source, lastLocale);
-        const next = translateCore(source, locale);
-        if (current !== previous && current !== next) {
-          source = current;
-          sources.set(name, source);
-        }
+      let record = sources.get(name);
+      if (!record || (current !== record.rendered && current !== record.source)) {
+        record = { source: current, rendered: current };
+        sources.set(name, record);
       }
-      const translated = translateCore(source);
+      const translated = translateCore(record.source);
+      record.rendered = translated;
       if (translated !== current) element.setAttribute(name, translated);
     });
   }
@@ -432,7 +488,6 @@
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
-    lastLocale = locale;
     window.dispatchEvent(new CustomEvent("innova:languagechange", { detail: { locale } }));
   }
 

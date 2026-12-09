@@ -132,20 +132,7 @@
   window.addEventListener("storage", updateOrderCount);
 
   function saveBrandOrder(payload) {
-    const order = readGlobalOrder();
-    order.items = order.items.filter((item) => item.brand !== brand);
-    for (const item of Array.isArray(payload.items) ? payload.items : []) {
-      if (!item || payload.brand !== brand) continue;
-      const key = String(item.key || `${brand}:${item.sku || item.productId}`);
-      order.items.push({ ...item, brand, key, quantity: Math.max(1, Math.min(9999, Number(item.quantity) || 1)) });
-    }
-    if (payload.client && typeof payload.client === "object") {
-      order.client = { ...(order.client || {}) };
-      for (const [field, value] of Object.entries(payload.client)) {
-        if (typeof value === "string" && value.trim()) order.client[field] = value;
-      }
-    }
-    localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order));
+    const order = window.INNOVA_ORDER_STORE.snapshot(brand, payload.items, payload.client);
     updateOrderCount();
     frame.contentWindow?.postMessage({
       type: "innova-boutique:order-updated",
@@ -165,7 +152,7 @@
   function showOrder() {
     if (!orderOverlay || !orderFrame) return;
     orderOverlay.hidden = false;
-    if (!orderFrame.src) orderFrame.src = `${location.origin}/?embeddedOrder=1&v=20261017-revision2#pedido`;
+    if (!orderFrame.src) orderFrame.src = `${location.origin}/?embeddedOrder=1&v=20261209-cart-repair#pedido`;
     else orderFrame.contentWindow?.location.reload();
   }
   function hideOrder() {
@@ -224,13 +211,7 @@
       return;
     }
     if (event.data?.type === "innova-boutique:add-item" && event.data.item?.brand === brand) {
-      const order = readGlobalOrder();
-      const item = event.data.item;
-      const key = String(item.key || `${brand}:${item.sku || item.productId}`);
-      const existing = order.items.find((entry) => entry.key === key);
-      if (existing) existing.quantity = Math.min(9999, Number(existing.quantity || 0) + Math.max(1, Number(item.quantity) || 1));
-      else order.items.push({ ...item, brand, key, quantity: Math.max(1, Number(item.quantity) || 1) });
-      localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order));
+      window.INNOVA_ORDER_STORE.add(event.data.item);
       updateOrderCount();
       return;
     }
