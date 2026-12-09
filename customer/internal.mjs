@@ -11,7 +11,9 @@ export async function connect(endpoint) {
     const result=await response.json();if(!response.ok){if(response.status===401){session=null;await storage.credential(null);}throw error(result.error||'storage_failed',response.status);}return result;
   }
   async function remember(result){
-    session={id:result.profile.id,email:result.profile.email,token:result.token||session?.token};revision=result.revision;await storage.credential(session);
+    const previous=await storage.credential();
+    session={id:result.profile.id,email:result.profile.email,token:result.token||session?.token};revision=result.revision;
+    if(previous?.id!==session.id||previous?.token!==session.token)await storage.credential(session);
     const pending=(await storage.pdfQueue(null)).filter(v=>v?.pendingPdf&&v.owner===session.id);
     for(const job of pending.slice(0,3))try{await execute(job.command,job.blob);}catch{result.profile.pendingDocuments=true;}
     return result.profile;
@@ -50,5 +52,5 @@ export async function connect(endpoint) {
     const response=await fetch(url,{headers:{'X-Innova-Session':current.token},cache:'no-store'});
     if(!response.ok)throw error('document_missing',response.status);return response.blob();
   }
-  return {execute,document,changes,mode:'cloud'};
+  return {execute,document,changes,mode:'cloud',get revision(){return revision;}};
 }

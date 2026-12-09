@@ -73,7 +73,15 @@
     if(service.mode==='cloud'){
       let pending;try{pending=JSON.parse(localStorage.getItem(pendingKey(p.id))||'null');}catch{}
       pending=pending||await window.INNOVA_CUSTOMER_STORAGE.pending(p.id);
-      if(pending){replace(pending);lastSaved='';schedule();message('pending');}
+      if(pending){
+        const order=pending.order||pending;
+        if(pending.revision===service.revision){replace(order);lastSaved='';schedule();message('pending');}
+        else{
+          await service.execute({action:'version',owner:p.id,order,kind:'selection'});
+          await window.INNOVA_CUSTOMER_STORAGE.pending(p.id,null);localStorage.removeItem(pendingKey(p.id));
+          replace(p.draft);message('conflict');
+        }
+      }
       else if(p.draft)replace(p.draft);
     }else if(p.draft)replace(p.draft);
     render();
@@ -81,14 +89,15 @@
   }
   function save(explicit=false){const owner=profile?.id;queue=queue.catch(()=>{}).then(()=>performSave(explicit,owner));return queue;}
   async function performSave(explicit,expectedOwner){if(!profile||profile.new||applying||profile.id!==expectedOwner)return;const p=profile,order=read(),json=JSON.stringify(order);if(!explicit&&json===lastSaved)return;
-    if(service.mode==='cloud')localStorage.setItem(pendingKey(p.id),json);
-    if(service.mode==='cloud')await window.INNOVA_CUSTOMER_STORAGE.pending(p.id,order);
+    const pending=JSON.stringify({order,revision:service.revision});
+    if(service.mode==='cloud')localStorage.setItem(pendingKey(p.id),pending);
+    if(service.mode==='cloud')await window.INNOVA_CUSTOMER_STORAGE.pending(p.id,JSON.parse(pending));
     await service.execute({action:'save',owner:p.id,order});if(profile?.id!==p.id)return;
-    if(service.mode==='cloud'&&localStorage.getItem(pendingKey(p.id))===json){await window.INNOVA_CUSTOMER_STORAGE.pending(p.id,null);localStorage.removeItem(pendingKey(p.id));}
+    if(service.mode==='cloud'&&localStorage.getItem(pendingKey(p.id))===pending){await window.INNOVA_CUSTOMER_STORAGE.pending(p.id,null);localStorage.removeItem(pendingKey(p.id));}
     lastSaved=json;if(explicit){await service.execute({action:'version',owner:p.id,order,kind:'selection'});message('saved');await history();}
   }
   const schedule=()=>{if(applying||!profile||profile.new)return;
-    if(service.mode==='cloud')try{localStorage.setItem(pendingKey(profile.id),JSON.stringify(read()));}catch(e){error(e);}
+    if(service.mode==='cloud')try{localStorage.setItem(pendingKey(profile.id),JSON.stringify({order:read(),revision:service.revision}));}catch(e){error(e);}
     clearTimeout(timer);timer=setTimeout(()=>save().catch(error),2500);
   };
   async function history(more=false){if(!profile||profile.new)return;const owner=profile.id;const result=await service.execute({action:'list',owner,cursor:more?cursor:null});if(profile?.id!==owner)return;
@@ -137,7 +146,7 @@
         clearTimeout(timer);profile=next;registration=null;lastSaved='';replace(next?.draft||{items:[],client:{}});render();
       }catch(e){profile=null;registration=null;render();error(e);}
     });
-    if(profile&&!profile.new){const current=read();if(current.items.length&&current.customerOwner===profile.id){current.client={...profile.client,...Object.fromEntries(Object.entries(current.client).filter(([,v])=>v))};replace(current);lastSaved='';schedule();}else {if(current.items.length&&!current.customerOwner)await service.execute({action:'version',owner:profile.id,order:current,kind:'guest'});await enter(profile);}}
+    if(profile&&!profile.new){const current=read();if(current.items.length&&!current.customerOwner)await service.execute({action:'version',owner:profile.id,order:current,kind:'guest'});await enter(profile);}
     render();window.INNOVA_CUSTOMER_READY=true;window.dispatchEvent(new Event('innova-customer:ready'));
   }catch(e){startupIssue=true;title.textContent=t('title');body.replaceChildren();error(e);}
 })();
