@@ -28,7 +28,7 @@
   const button=el('button',{type:'button',class:'customer-entry','data-no-translate':'','aria-haspopup':'dialog'},'♙ '+t('account'));
   if(new URLSearchParams(location.search).get('embeddedOrder')!=='1')document.body.append(button);
   const message=(key)=>{status.textContent=t(key);};
-  const error=e=>{const key=({cloud_conflict:'conflict',email_mismatch:'mismatch',invalid_email:'invalidEmail',invalid_phone:'invalidPhone',already_registered:'registered',not_signed_in:'expired'})[e.code]||'failed';message(key);};
+  const error=e=>{const key=({cloud_conflict:'conflict',email_mismatch:'mismatch',invalid_email:'invalidEmail',invalid_phone:'invalidPhone',already_registered:'registered',not_signed_in:'expired'})[e.code]||'failed';if(e.code==='not_signed_in'){profile=null;registration=null;render();if(!dialog.open)dialog.showModal();}message(key);};
   function field(key,value='',readonly=false){const label=el('label',{},t(key)),input=el('input',{name:key,type:key==='email'?'email':key==='phone'?'tel':'text',autocomplete:({name:'name',email:'email',company:'organization',phone:'tel',city:'address-level2',country:'country-name'})[key]||'off',required:'',maxlength:'2000'});input.value=value;if(key==='phone'){input.pattern='\\+\\d[\\d\\s().-]{6,}';input.placeholder='+34 000 000 000';}if(readonly)input.readOnly=true;label.append(input);return label;}
   function action(label,fn,secondary=false){const b=el('button',{type:'button',class:secondary?'customer-secondary':''},t(label));b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await fn();}catch(e){error(e);}finally{busy=false;b.disabled=false;}};return b;}
   const accountGate=new window.INNOVA_ADD_GATE({
@@ -56,6 +56,7 @@
   function contactSummary(){
     const section=document.querySelector('.order-client');if(!section)return;
     const ready=Boolean(profile&&!profile.new);section.classList.toggle('customer-profile-ready',ready&&!editingContact);
+    const emailField=section.querySelector('[data-client="email"]');if(emailField)emailField.readOnly=ready;
     let summary=section.querySelector('[data-customer-summary]');
     if(!summary){summary=el('div',{'data-customer-summary':'','data-no-translate':''});section.querySelector('.order-form').before(summary);}
     if(!ready){summary.replaceChildren();return;}
