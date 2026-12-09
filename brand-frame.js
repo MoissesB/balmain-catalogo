@@ -102,7 +102,7 @@
   function targetUrl(route) {
     if (brand === "jisco") return `${source.replace(/\/+$/, "/")}?v=20261018-jisco-blog#${route}`;
     if (brand === "akoni") return `${source.replace(/\/+$/, "/")}?v=20261121-languages-materials#${route}`;
-    if (brand === "silhouette") return `${source.replace(/\/+$/, "/")}?v=20261018-jisco-nav#${route}`;
+    if (brand === "silhouette") return `${source.replace(/\/+$/, "/")}?v=20261209-cart-serialization#${route}`;
     return new URL(route.replace(/^\/+/, ""), source.replace(/\/+$/, "/")).href;
   }
 
