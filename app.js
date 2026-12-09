@@ -905,6 +905,7 @@
 
       const innovaLogo = await embedImageFromUrl("assets/innova-logo.png");
       const brandLogoSources = {
+        akoni: "assets/logos/akoni-official-white.png",
         "alfred-kerbs": "assets/alfred-kerbs-logo.png",
         balmain: "assets/balmain-logo-transparent.png",
         silhouette: "assets/logos/silhouette-on-light.png",
@@ -913,6 +914,49 @@
       const brandLogos = {};
       for (const [brand, source] of Object.entries(brandLogoSources)) {
         brandLogos[brand] = await embedImageFromUrl(source);
+      }
+
+      // Optical sizing uses the visible artwork and main wordmark, rather than
+      // equal canvas widths. Original files and their aspect ratios stay intact.
+      const brandLogoMetrics = {
+        akoni: { bounds: [228, 39, 3314, 1003], cap: 964, height: 10, dark: true },
+        "alfred-kerbs": { bounds: [0, 0, 1200, 118], cap: 118, height: 8 },
+        balmain: { bounds: [0, 1, 738, 216], cap: 108, height: 10 },
+        silhouette: { bounds: [0, 0, 1000, 281], cap: 281, height: 18 },
+        jisco: { bounds: [10, 35, 965, 649], cap: 213, height: 10 },
+      };
+
+      function brandLogoSize(brand) {
+        const metrics = brandLogoMetrics[brand];
+        if (!brandLogos[brand] || !metrics) {
+          const label = pdfText((brandLabels[brand] || brand).toUpperCase());
+          return { width: bold.widthOfTextAtSize(label, 8), height: 10, label };
+        }
+        const [left, top, right, bottom] = metrics.bounds;
+        const scale = metrics.height / metrics.cap;
+        return { width: (right - left) * scale + (metrics.dark ? 16 : 0),
+          height: (bottom - top) * scale + (metrics.dark ? 12 : 0), scale, metrics };
+      }
+
+      function drawBrandLogo(brand, x, bottom, width, height) {
+        const size = brandLogoSize(brand);
+        const fit = Math.min(1, width / size.width, height / size.height);
+        const left = x + (width - size.width * fit) / 2;
+        const base = bottom + (height - size.height * fit) / 2;
+        if (size.label) {
+          drawText(size.label, left, base + 1 * fit, 8 * fit, bold, black);
+          return;
+        }
+        const { metrics } = size;
+        if (metrics.dark) page.drawRectangle({ x: left, y: base,
+          width: size.width * fit, height: size.height * fit, color: black });
+        const image = brandLogos[brand];
+        const scale = size.scale * fit;
+        page.drawImage(image, {
+          x: left + (metrics.dark ? 8 * fit : 0) - metrics.bounds[0] * scale,
+          y: base + (metrics.dark ? 6 * fit : 0) - (image.height - metrics.bounds[3]) * scale,
+          width: image.width * scale, height: image.height * scale,
+        });
       }
 
       status.textContent = "Preparando imágenes y datos del pedido…";
@@ -997,11 +1041,16 @@
       page.drawRectangle({ x: margin, y: y - 44, width: 511, height: 44, color: white, borderColor: line, borderWidth: 0.7 });
       drawText("FIRMAS INCLUIDAS", margin + 12, y - 17, 6, bold, gray);
       const includedBrands = Object.keys(groupItemsByBrand(order.items));
-      const logoWidth = 405 / includedBrands.length;
+      const logoGap = 18;
+      const logoSizes = includedBrands.map(brandLogoSize);
+      const logosWidth = logoSizes.reduce((total, size) => total + size.width, 0)
+        + logoGap * Math.max(0, includedBrands.length - 1);
+      const logoFit = Math.min(1, 405 / logosWidth);
+      let logoX = margin + 95 + (405 - logosWidth * logoFit) / 2;
       includedBrands.forEach((brand, index) => {
-        const logoX = margin + 95 + index * logoWidth;
-        if (brandLogos[brand]) drawContained(page, brandLogos[brand], logoX, y - 35, logoWidth - 12, 24);
-        else drawText((brandLabels[brand] || brand).toUpperCase(), logoX + 2, y - 28, 8, bold, black);
+        const width = logoSizes[index].width * logoFit;
+        drawBrandLogo(brand, logoX, y - 38, width, 32);
+        logoX += width + logoGap * logoFit;
       });
       y -= 62;
 
@@ -1030,7 +1079,7 @@
         page.drawRectangle({ x: margin, y: y - 38, width: 511, height: 38, color: black });
         if (brandLogos[brand]) {
           page.drawRectangle({ x: margin + 9, y: y - 31, width: 118, height: 24, color: white });
-          drawContained(page, brandLogos[brand], margin + 14, y - 28, 108, 18);
+          drawBrandLogo(brand, margin + 14, y - 29, 108, 20);
         }
         drawText((brandLabels[brand] || brand).toUpperCase(), margin + 140, y - 24, 8, bold, white);
         drawText(`${brandTotal} ${brandTotal === 1 ? "PIEZA" : "PIEZAS"}  ·  ${specialOrderEnabled() ? "CODIGO ESPECIAL" : "PEDIDO GLOBAL"}`, 360, y - 23, 7, bold, white);
