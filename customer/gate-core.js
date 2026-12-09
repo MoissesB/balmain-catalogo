@@ -19,8 +19,8 @@
       const run=async()=>{
         if(this.currentOwner()!==owner)throw new Error('account_changed');
         const intent=this.pending.get(id);
-        await this.commit(intent,owner);
-        const result={id,owner,status:'added'};this.completed.set(id,result);this.pending.delete(id);this.remember([...this.pending.values()]);return result;
+        const committed=await this.commit(intent,owner);
+        const result={id,owner,status:'added',...(committed?.count!==undefined?{count:committed.count}:{})};this.completed.set(id,result);this.pending.delete(id);this.remember([...this.pending.values()]);return result;
       };
       const next=this.writes.catch(()=>{}).then(run);this.writes=next;return next;
     }

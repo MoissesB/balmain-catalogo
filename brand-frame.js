@@ -100,7 +100,7 @@
   }
 
   function targetUrl(route) {
-    const versions = {jisco:"20261209-customer-live1",akoni:"20261209-customer-live1",silhouette:"20261209-customer-live1"};
+    const versions = {jisco:"20261209-customer-live2",akoni:"20261209-customer-live2",silhouette:"20261209-customer-live2"};
     const url = new URL(brand === "alfred-kerbs" ? route.replace(/^\/+/, "") : "", source.replace(/\/+$/, "/"));
     if (versions[brand]) { url.searchParams.set("v", versions[brand]); url.hash = route; }
     url.searchParams.set("customerAccess", "1");
@@ -128,6 +128,7 @@
       ? akoniPersonalCount
       : readGlobalOrder().items.reduce((total, item) => total + Number(item.quantity || 0), 0);
     dock.querySelector("[data-brand-order-count]").textContent = String(count);
+    if(window.INNOVA_CUSTOMER_REQUIRED)frame.contentWindow?.postMessage({type:"innova-customer:count",count},sourceOrigin);
   }
   updateOrderCount();
   window.addEventListener("storage", updateOrderCount);
@@ -154,7 +155,7 @@
   function showOrder() {
     if (!orderOverlay || !orderFrame) return;
     orderOverlay.hidden = false;
-    const orderUrl = window.INNOVA_LANGUAGE.url(`${location.origin}/?embeddedOrder=1&v=20261209-customer-live1#pedido`);
+    const orderUrl = window.INNOVA_LANGUAGE.url(`${location.origin}/?embeddedOrder=1&v=20261209-customer-live2#pedido`);
     if (orderFrame.src !== orderUrl) orderFrame.src = orderUrl;
     else orderFrame.contentWindow?.location.reload();
   }
@@ -177,7 +178,7 @@
     }
     if (event.source !== frame.contentWindow || event.origin !== sourceOrigin) return;
     if (event.data?.type === "innova-customer:capabilities") {
-      frame.contentWindow?.postMessage({type:"innova-customer:capabilities",ready:Boolean(window.INNOVA_CUSTOMER_READY)},sourceOrigin);
+      frame.contentWindow?.postMessage({type:"innova-customer:capabilities",ready:Boolean(window.INNOVA_CUSTOMER_READY),count:readGlobalOrder().items.reduce((s,i)=>s+Number(i.quantity||0),0)},sourceOrigin);
       return;
     }
     if (event.data?.type === "innova-customer:add" && event.data.item?.brand === brand) {

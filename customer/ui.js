@@ -35,7 +35,7 @@
       if(profile?.id!==owner)throw new Error('account_changed');
       if(service.mode==='cloud'){
         clearTimeout(timer);await save();
-        const next=await service.execute({action:'add',requestId:intent.id,item:intent.item,owner});profile=next;replace(next.draft);contactSummary();return;
+        const next=await service.execute({action:'add',requestId:intent.id,item:intent.item,owner});profile=next;replace(next.draft);contactSummary();return {count:next.draft.items.reduce((s,i)=>s+Number(i.quantity||0),0)};
       }
       const current=window.INNOVA_ORDER_STORE.update(order=>{
         const applied=order.customerAppliedIntents||[];
