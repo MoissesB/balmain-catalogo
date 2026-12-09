@@ -9,6 +9,9 @@
   };
   const lang=()=>window.INNOVA_LANGUAGE?.locale||document.documentElement.lang?.slice(0,2)||'es';
   text.es.changeEmail='Usar otro correo';text.en.changeEmail='Use a different email';text.fr.changeEmail='Utiliser une autre adresse';
+  Object.assign(text.es,{invalidEmail:'Introduce un correo completo, por ejemplo nombre@optica.com.',invalidPhone:'Incluye +, el código del país y al menos siete dígitos en el teléfono.',registered:'Este correo ya está registrado. Vuelve al acceso e introduce ese correo.',expired:'La sesión ha terminado. Vuelve a entrar con tu correo.'});
+  Object.assign(text.en,{invalidEmail:'Enter a complete email address, such as name@opticalpractice.com.',invalidPhone:'Include +, the country code and at least seven digits in your phone number.',registered:'This email is already registered. Return to sign-in and enter that address.',expired:'Your session has ended. Sign in again with your email address.'});
+  Object.assign(text.fr,{invalidEmail:'Saisissez une adresse e-mail complète, par exemple nom@opticien.fr.',invalidPhone:'Indiquez +, l’indicatif du pays et au moins sept chiffres pour le téléphone.',registered:'Cette adresse est déjà enregistrée. Revenez à la connexion et saisissez cette adresse.',expired:'Votre session est terminée. Reconnectez-vous avec votre adresse e-mail.'});
   text.es.cloudIntro='Accede a tu cuenta Innova para recuperar tus selecciones.';
   text.en.cloudIntro='Sign in to your Innova account to recover your selections.';
   text.fr.cloudIntro='Connectez-vous à votre espace Innova pour retrouver vos sélections.';
@@ -25,7 +28,7 @@
   const button=el('button',{type:'button',class:'customer-entry','data-no-translate':'','aria-haspopup':'dialog'},'♙ '+t('account'));
   if(new URLSearchParams(location.search).get('embeddedOrder')!=='1')document.body.append(button);
   const message=(key)=>{status.textContent=t(key);};
-  const error=e=>message(e.code==='cloud_conflict'?'conflict':e.code==='email_mismatch'?'mismatch':'failed');
+  const error=e=>{const key=({cloud_conflict:'conflict',email_mismatch:'mismatch',invalid_email:'invalidEmail',invalid_phone:'invalidPhone',already_registered:'registered',not_signed_in:'expired'})[e.code]||'failed';message(key);};
   function field(key,value='',readonly=false){const label=el('label',{},t(key)),input=el('input',{name:key,type:key==='email'?'email':key==='phone'?'tel':'text',autocomplete:({name:'name',email:'email',company:'organization',phone:'tel',city:'address-level2',country:'country-name'})[key]||'off',required:'',maxlength:'2000'});input.value=value;if(key==='phone'){input.pattern='\\+\\d[\\d\\s().-]{6,}';input.placeholder='+34 000 000 000';}if(readonly)input.readOnly=true;label.append(input);return label;}
   function action(label,fn,secondary=false){const b=el('button',{type:'button',class:secondary?'customer-secondary':''},t(label));b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await fn();}catch(e){error(e);}finally{busy=false;b.disabled=false;}};return b;}
   const accountGate=new window.INNOVA_ADD_GATE({
