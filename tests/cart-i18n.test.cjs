@@ -6,9 +6,9 @@ function fixture(texts) {
  return{nodes,api:context.window.INNOVA_I18N,locale(lang){context.window.INNOVA_I18N.setLocale(lang);while(queue.length)queue.shift()()}};
 }
 test('cart messages switch ES -> EN -> FR -> ES without retaining earlier translations',()=>{
- const source=['Código de pedido especial','Aplicar','Con un código autorizado puedes preparar un pedido de cualquier cantidad. Sujeto a confirmación comercial.','50 piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.'];
+ const source=['Código de pedido especial','Aplicar','Con un código autorizado puedes preparar un pedido de cualquier cantidad. Sujeto a confirmación comercial.','Mínimo de 50 piezas en total, combinando cualquiera de las cinco marcas.'];
  const f=fixture(source);f.locale('en');assert.equal(f.nodes[0].nodeValue,'Special order code');
- f.locale('fr');assert.equal(f.nodes[0].nodeValue,'Code de commande spéciale');assert.equal(f.nodes[1].nodeValue,'Appliquer');assert.match(f.nodes[2].nodeValue,/Un code autorisé/);assert.match(f.nodes[3].nodeValue,/Minimum de 50 pièces/);
+ f.locale('fr');assert.equal(f.nodes[0].nodeValue,'Code de commande spéciale');assert.equal(f.nodes[1].nodeValue,'Appliquer');assert.match(f.nodes[2].nodeValue,/Un code autorisé/);assert.match(f.nodes[3].nodeValue,/50 pièces au total/);
  f.locale('es');assert.deepEqual(f.nodes.map(n=>n.nodeValue),source);
 });
 test('combined validation and quantity ratio have no Spanish fragments in EN/FR',()=>{
@@ -22,4 +22,13 @@ test('source-language changes are retranslated rather than overwritten by old UI
  const f=fixture(['Cantidad']);f.locale('en');assert.equal(f.nodes[0].nodeValue,'Quantity');
  f.nodes[0].nodeValue='Aplicar';f.locale('fr');assert.equal(f.nodes[0].nodeValue,'Appliquer');
  f.locale('es');assert.equal(f.nodes[0].nodeValue,'Aplicar');
+});
+
+
+test('global threshold messages stay natural in EN and FR without per-brand conditions',()=>{
+ const f=fixture([]);
+ for(const locale of ['en','fr'])for(const source of ['Mínimo global: 49/50 piezas','Mínimo global completado: 50 piezas','Completa 50 piezas en total.','Se suma al mínimo global del pedido.','Código no reconocido. Se mantiene el mínimo global de 50 piezas.']){
+  const result=f.api.t(source,locale);assert.notEqual(result,source);assert.doesNotMatch(result,/piezas|por marca|per brand|par marque|configurado/);
+ }
+ assert.equal(f.api.t('Mínimo global: 49/50 piezas','en'),'Order minimum: 49/50 pieces');assert.equal(f.api.t('Mínimo global completado: 50 piezas','fr'),'Minimum global atteint : 50 pièces');
 });

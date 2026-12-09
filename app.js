@@ -1,8 +1,7 @@
 (function () {
   const STORAGE_KEY = "innova-boutique-order-v1";
-  const MINIMUM_PER_BRAND = 50;
+  const MINIMUM_ORDER_UNITS = 50;
   const SPECIAL_ORDER_CODE = "DAN2026";
-  const brandMinimum = (brand) => ["jisco", "akoni"].includes(brand) ? 0 : MINIMUM_PER_BRAND;
   const HERO_PROGRESS_KEY = "innova-boutique-hero-progress-v4";
   const LEGACY_HERO_PROGRESS_KEY = "innova-boutique-hero-progress-v3";
   const config = window.INNOVA_BOUTIQUE_CONFIG || { brands: {} };
@@ -489,9 +488,10 @@
     ]));
   }
 
-  function incompleteBrands() {
-    if (specialOrderEnabled()) return [];
-    return Object.entries(brandTotals()).filter(([brand, total]) => total < brandMinimum(brand));
+  function orderMinimumStatus() {
+    const total = order.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    const missing = Math.max(0, MINIMUM_ORDER_UNITS - total);
+    return { total, missing, complete: specialOrderEnabled() || missing === 0 };
   }
 
   function resolveOrderItemImage(item) {
@@ -552,13 +552,12 @@
   }
 
   function orderBrandSummary(brand, total, special) {
-    const minimum = brandMinimum(brand);
-    const complete = special || total >= minimum;
+    const progress = orderMinimumStatus();
     return {
-      count: `${special || !minimum ? total : `${total}/${minimum}`} ${total === 1 && (special || !minimum) ? "pieza" : "piezas"}`,
-      complete,
-      percent: special || !minimum ? 100 : Math.min(100, total / minimum * 100),
-      note: special ? "Pedido especial · sujeto a confirmación" : minimum ? (complete ? "Mínimo completado" : minimum - total === 1 ? "Falta 1 pieza" : `Faltan ${minimum - total} piezas`) : "Sin mínimo configurado · sujeto a confirmación comercial",
+      count: `${total} ${total === 1 ? "pieza" : "piezas"}`,
+      complete: progress.complete,
+      percent: special ? 100 : Math.min(100, progress.total / MINIMUM_ORDER_UNITS * 100),
+      note: special ? "Pedido especial · sujeto a confirmación" : "Se suma al mínimo global del pedido.",
     };
   }
 
@@ -566,17 +565,17 @@
     const special = specialOrderEnabled();
     const totalUnits = order.items.reduce((total, item) => total + Number(item.quantity || 0), 0);
     const totals = brandTotals();
-    const completedBrands = Object.entries(totals).filter(([brand, total]) => total > 0 && (special || total >= brandMinimum(brand))).length;
+    const completedBrands = Object.values(totals).filter(total => total > 0).length;
     document.querySelectorAll("[data-order-count]").forEach((node) => { node.textContent = String(totalUnits); });
     const units = document.querySelector("[data-order-units]");
     const brands = document.querySelector("[data-order-brands]");
     const brandsLabel = document.querySelector("[data-order-brands-label]");
     if (units) units.textContent = String(totalUnits);
     if (brands) brands.textContent = String(completedBrands);
-    if (brandsLabel) brandsLabel.textContent = completedBrands === 1 ? "marca lista" : "marcas listas";
-    const incomplete = incompleteBrands();
+    if (brandsLabel) brandsLabel.textContent = completedBrands === 1 ? "marca incluida" : "marcas incluidas";
+    const progress = orderMinimumStatus();
     const clientErrors = clientValidationErrors();
-    const ready = order.items.length > 0 && incomplete.length === 0 && Object.keys(clientErrors).length === 0;
+    const ready = order.items.length > 0 && progress.complete && Object.keys(clientErrors).length === 0;
     document.querySelector("[data-order-pdf]")?.toggleAttribute(
       "disabled",
       !ready,
@@ -592,8 +591,8 @@
       const blockers = [];
       if (!order.items.length) {
         blockers.push("Añade productos a la selección.");
-      } else if (incomplete.length) {
-        blockers.push(`Completa ${MINIMUM_PER_BRAND} piezas en ${incomplete.map(([brand]) => brandLabels[brand] || brand).join(", ")}.`);
+      } else if (!progress.complete) {
+        blockers.push(`Completa ${MINIMUM_ORDER_UNITS} piezas en total.`);
       }
       if (Object.keys(clientErrors).length) {
         blockers.push(`Revisa: ${clientIssueSummary(clientErrors)}.`);
@@ -626,10 +625,10 @@
     if (removeCode) removeCode.hidden = !special;
     const minimumNote = document.querySelector("[data-order-minimum]");
     if (minimumNote) {
-      minimumNote.textContent = special ? "Pedido especial: sin mínimo de piezas. Disponibilidad y condiciones sujetas a confirmación comercial." : incomplete.length
-        ? `Pendiente: ${incomplete.map(([brand, total]) => `${brandLabels[brand] || brand} ${total}/${brandMinimum(brand)}`).join(" · ")}`
-        : order.items.length ? "Mínimos comerciales completados para las marcas que los requieren." : `${MINIMUM_PER_BRAND} piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.`;
-      minimumNote.classList.toggle("is-complete", order.items.length > 0 && incomplete.length === 0);
+      minimumNote.textContent = special ? "Pedido especial: sin mínimo de piezas. Disponibilidad y condiciones sujetas a confirmación comercial." : progress.complete
+        ? `Mínimo global completado: ${progress.total} piezas`
+        : `Mínimo global: ${progress.total}/${MINIMUM_ORDER_UNITS} piezas`;
+      minimumNote.classList.toggle("is-complete", order.items.length > 0 && progress.complete);
     }
 
     if (!itemsRoot) return;
@@ -754,7 +753,7 @@
     });
     const applySpecialCode = () => {
       if (specialCodeField.value.trim().toUpperCase() !== SPECIAL_ORDER_CODE) {
-        codeFeedback = "Código no reconocido. Se mantienen los mínimos habituales.";
+        codeFeedback = "Código no reconocido. Se mantiene el mínimo global de 50 piezas.";
         renderOrder();
         return;
       }
@@ -801,9 +800,9 @@
 
   async function downloadPdf() {
     if (!order.items.length) return;
-    const incomplete = incompleteBrands();
-    if (incomplete.length) {
-      status.textContent = `Completa el mínimo por marca: ${incomplete.map(([brand, total]) => `${brandLabels[brand] || brand} ${total}/${brandMinimum(brand)}`).join(" · ")}.`;
+    const progress = orderMinimumStatus();
+    if (!progress.complete) {
+      status.textContent = `Completa ${MINIMUM_ORDER_UNITS} piezas en total.`;
       return;
     }
     if (!validateClient()) {
@@ -1006,6 +1005,8 @@
       });
       y -= 62;
 
+      drawText(`TOTAL DEL PEDIDO: ${orderMinimumStatus().total} PIEZAS. MINIMO GLOBAL: ${MINIMUM_ORDER_UNITS} PIEZAS.`, margin, y, 7.5, bold, black);
+      y -= 18;
       if (specialOrderEnabled()) {
         drawText(`CODIGO DE PEDIDO ESPECIAL: ${SPECIAL_ORDER_CODE}`, margin, y, 8, bold, black);
         y -= 14;
@@ -1032,7 +1033,7 @@
           drawContained(page, brandLogos[brand], margin + 14, y - 28, 108, 18);
         }
         drawText((brandLabels[brand] || brand).toUpperCase(), margin + 140, y - 24, 8, bold, white);
-        drawText(`${brandTotal} ${brandTotal === 1 ? "PIEZA" : "PIEZAS"}  ·  ${specialOrderEnabled() ? "CODIGO ESPECIAL" : brandMinimum(brand) ? "MINIMO COMPLETADO" : "A CONFIRMAR"}`, 360, y - 23, 7, bold, white);
+        drawText(`${brandTotal} ${brandTotal === 1 ? "PIEZA" : "PIEZAS"}  ·  ${specialOrderEnabled() ? "CODIGO ESPECIAL" : "PEDIDO GLOBAL"}`, 360, y - 23, 7, bold, white);
         y -= 50;
 
         for (const item of items) {

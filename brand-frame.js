@@ -102,7 +102,7 @@
   function targetUrl(route) {
     if (brand === "jisco") return `${source.replace(/\/+$/, "/")}?v=20261018-jisco-blog#${route}`;
     if (brand === "akoni") return `${source.replace(/\/+$/, "/")}?v=20261121-languages-materials#${route}`;
-    if (brand === "silhouette") return `${source.replace(/\/+$/, "/")}?v=20261209-cart-serialization#${route}`;
+    if (brand === "silhouette") return `${source.replace(/\/+$/, "/")}?v=20261209-global-minimum1#${route}`;
     return new URL(route.replace(/^\/+/, ""), source.replace(/\/+$/, "/")).href;
   }
 
@@ -152,7 +152,7 @@
   function showOrder() {
     if (!orderOverlay || !orderFrame) return;
     orderOverlay.hidden = false;
-    if (!orderFrame.src) orderFrame.src = `${location.origin}/?embeddedOrder=1&v=20261209-cart-repair4#pedido`;
+    if (!orderFrame.src) orderFrame.src = `${location.origin}/?embeddedOrder=1&v=20261209-global-minimum1#pedido`;
     else orderFrame.contentWindow?.location.reload();
   }
   function hideOrder() {
@@ -173,6 +173,10 @@
       return;
     }
     if (event.source !== frame.contentWindow || event.origin !== sourceOrigin) return;
+    if (event.data?.type === "innova-boutique:open-order") {
+      showOrder();
+      return;
+    }
     if (event.data?.type === "innova-boutique:akoni-mode" && brand === "akoni") {
       akoniMode = event.data.mode === "b2c" ? "b2c" : "b2b";
       akoniLanguage = ["es", "en", "fr"].includes(event.data.lang) ? event.data.lang : "es";

@@ -125,7 +125,7 @@
               </div>
               <div class="global-mega-visual__content">
                 <span>PEDIDO GLOBAL</span>
-                <strong>50 piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.</strong>
+                <strong>Mínimo de 50 piezas en total, combinando cualquiera de las cinco marcas.</strong>
                 <button type="button" data-order-open>Abrir selección →</button>
               </div>
             </aside>
@@ -432,11 +432,11 @@
           <h2>Combina marcas.<br>Conserva la precisión.</h2>
         </div>
         <div class="selection-copy">
-          <p>Explora cada catálogo de forma independiente y reúne las referencias elegidas en una selección para consultar con Innova. Alfred Kerbs, Balmain y Silhouette requieren 50 piezas por marca; JISCO y Akoni no tienen mínimo configurado.</p>
+          <p>Explora cada catálogo y reúne tus referencias en una sola selección para consultar con Innova. El mínimo es de 50 piezas en total, de una marca o combinando las cinco.</p>
           <ol>
             <li><span>01</span><div><b>Explora</b><p>Accede al universo completo de cada firma.</p></div></li>
             <li><span>02</span><div><b>Selecciona</b><p>Añade modelos, colores y cantidades desde cada catálogo.</p></div></li>
-            <li><span>03</span><div><b>Completa el mínimo</b><p>Alcanza 50 piezas en Alfred Kerbs, Balmain o Silhouette. JISCO y Akoni no tienen mínimo configurado.</p></div></li>
+            <li><span>03</span><div><b>Completa el mínimo</b><p>Alcanza 50 piezas en total, de una sola marca o combinando varias.</p></div></li>
             <li><span>04</span><div><b>Envía</b><p>Descarga el PDF para revisión comercial de Innova.</p></div></li>
           </ol>
           <button class="button button-dark" type="button" data-order-open>Abrir mi selección</button>
@@ -478,7 +478,7 @@
           <div><span>INNOVA EYEWEAR</span><strong>Exclusivo para ópticas</strong></div>
           <button type="button" data-chat-close aria-label="Cerrar ayuda">×</button>
         </header>
-        <p>Innova Boutique trabaja exclusivamente con ópticas y empresas del sector. Selecciona modelos y cantidades; Alfred Kerbs, Balmain y Silhouette requieren 50 piezas por marca, mientras JISCO queda sujeto a confirmación comercial sin mínimo configurado.</p>
+        <p>Innova Boutique trabaja exclusivamente con ópticas y empresas del sector. Combina modelos, colores y marcas hasta alcanzar un mínimo global de 50 piezas por pedido.</p>
         <p>Después descarga el pedido en PDF. Innova valida la óptica, la disponibilidad, las condiciones comerciales y el transporte antes de confirmar.</p>
         <a href="#marcas">Explorar los catálogos <span>→</span></a>
         <button class="chat-order-action" type="button" data-chat-order>Abrir mi pedido <span>→</span></button>
@@ -511,9 +511,9 @@
           </section>
         </div>
         <footer class="order-footer">
-          <div><span>Total</span><b><strong data-order-units>0</strong> piezas · <strong data-order-brands>0</strong> <span data-order-brands-label>marcas listas</span></b></div>
+          <div><span>Total</span><b><strong data-order-units>0</strong> piezas · <strong data-order-brands>0</strong> <span data-order-brands-label>marcas incluidas</span></b></div>
           <section class="order-access-code"><label for="order-code-input">Código de pedido especial</label><div class="order-code-actions"><input id="order-code-input" type="text" data-order-code autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Introduce tu código" aria-describedby="order-code-status"><button type="button" data-order-code-apply>Aplicar</button><button type="button" data-order-code-remove hidden>Quitar cupón</button></div><small id="order-code-status" data-order-code-status role="status">Con un código autorizado puedes preparar un pedido de cualquier cantidad. Sujeto a confirmación comercial.</small></section>
-          <div class="order-minimum-note" data-order-minimum>50 piezas mínimas en Alfred Kerbs, Balmain y Silhouette. JISCO y Akoni sin mínimo configurado.</div>
+          <div class="order-minimum-note" data-order-minimum>Mínimo de 50 piezas en total, combinando cualquiera de las cinco marcas.</div>
           <p data-order-status role="status"></p>
           <button class="button button-dark" type="button" data-order-pdf>Descargar pedido en PDF</button>
           <a class="order-contact-link" data-order-contact href="mailto:info@innova-eyewear.com" hidden>Contactar a Innova para enviar el PDF →</a>
@@ -523,7 +523,7 @@
 
     <script>
       (async function () {
-        const version = "20261209-cart-repair4";
+        const version = "20261209-global-minimum1";
         const alternate = "https://moissesb.github.io/balmain-catalogo/";
         const steps = [
           ["config.js", () => Boolean(window.INNOVA_BOUTIQUE_CONFIG)],

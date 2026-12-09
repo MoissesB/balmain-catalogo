@@ -104,7 +104,7 @@
         </button>
         <aside class="balmain-commercial-help__panel" hidden aria-label="Ayuda comercial de Innova Eyewear">
           <header><div><small>INNOVA EYEWEAR</small><strong>Exclusivo para ópticas</strong></div><button type="button" aria-label="Cerrar ayuda">×</button></header>
-          <p>Este catálogo es exclusivo para ópticas y empresas del sector. El pedido global reúne las cinco marcas; el código especial autorizado permite cualquier cantidad de cada una.</p>
+          <p>Este catálogo es exclusivo para ópticas y empresas del sector. El mínimo es de 50 piezas en total, de una marca o combinando las cinco. El código especial autorizado permite preparar una cantidad inferior.</p>
           <p>Después descarga el pedido en PDF. Innova valida la óptica, la disponibilidad, las condiciones comerciales y el transporte antes de confirmar.</p>
           <a href="${balmainUrl}/catalogo.html">Explorar el catálogo <span>→</span></a>
           <button type="button" data-balmain-local-order>Ver selección Balmain →</button>
@@ -178,7 +178,7 @@
         overlay.querySelector("button").addEventListener("click", () => { overlay.hidden = true; });
       }
       overlay.hidden = false;
-      overlay.querySelector("iframe").src = `${portalUrl}/?embeddedOrder=1#pedido`;
+      overlay.querySelector("iframe").src = `${portalUrl}/?embeddedOrder=1&v=20261209-global-minimum1#pedido`;
       updateGlobalCount();
     });
     document.addEventListener("click", (event) => {

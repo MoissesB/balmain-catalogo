@@ -506,6 +506,9 @@
   }
 
   function open() {
+    // The global drawer is authoritative for mixed-brand orders and exceptions.
+    const globalButton = document.querySelector("[data-balmain-global-order]");
+    if (globalButton) { globalButton.click(); return; }
     drawerOpen = true;
     const backdrop = document.querySelector("[data-order-backdrop]");
     if (backdrop) backdrop.hidden = false;
