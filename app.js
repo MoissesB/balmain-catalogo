@@ -447,7 +447,7 @@
 
   function readOrder() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      const parsed = window.INNOVA_ORDER_STORE.read();
       return parsed && Array.isArray(parsed.items)
         ? { ...blankOrder(), ...parsed, client: { ...blankOrder().client, ...(parsed.client || {}) } }
         : blankOrder();

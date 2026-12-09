@@ -2,15 +2,23 @@
   const KEY = 'innova-boutique-order-v1';
   const BACKUP_KEY = 'innova-boutique-order-recovery-v1';
   const seenSnapshots = new Set();
+  function normalizeClient(client) {
+    const next = client && typeof client === 'object' && !Array.isArray(client) ? { ...client } : {};
+    for (const field of ['name', 'company', 'optical', 'email', 'phone', 'city', 'country', 'notes']) {
+      if (typeof next[field] !== 'string') next[field] = '';
+    }
+    return next;
+  }
   const quantity = value => Math.max(1, Math.min(9999, Math.trunc(Number(value)) || 1));
   function read() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (saved && Array.isArray(saved.items)) return { ...saved, client: saved.client || {} };
+      if (saved && Array.isArray(saved.items)) return { ...saved, client: normalizeClient(saved.client) };
     } catch {}
-    return { items: [], client: {} };
+    return { items: [], client: normalizeClient() };
   }
   function write(order) {
+    order.client = normalizeClient(order.client);
     const previous = localStorage.getItem(KEY);
     const next = JSON.stringify(order);
     localStorage.setItem(KEY, next);

@@ -61,3 +61,15 @@ test('a global quantity edit is preserved by a fresh copy of the old source snap
  fixture(shared).store.snapshot('balmain',[item('B',10)],{});
  assert.equal(store.read().items[0].quantity,51);
 });
+
+
+test('partial or malformed catalogue contact data cannot break cart validation after an edit',()=>{
+ const f=fixture();f.store.snapshot('silhouette',[item('L800',1,'silhouette')],{name:'Élodie',email:null});
+ const edited=f.store.update(order=>{order.items[0].quantity=51});
+ assert.equal(edited.client.name,'Élodie');
+ const app=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
+ const start=app.indexOf('  function clientValidationErrors()'),end=app.indexOf('  function validateClient()',start);
+ const context={order:edited};vm.runInNewContext(app.slice(start,end)+'this.errors=clientValidationErrors()',context);
+ assert.equal(context.errors.email,'El correo profesional es obligatorio.');assert.equal(context.errors.optical,'Este campo es obligatorio.');
+ for(const field of ['company','optical','email','phone','city','country','notes']) assert.equal(edited.client[field],'');
+});
