@@ -30,6 +30,7 @@
         localStorage.setItem(BACKUP_KEY, JSON.stringify(history.slice(0, 20)));
       } catch {}
     }
+    if (window.dispatchEvent && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('innova-order:changed'));
     return order;
   }
   function update(change) {

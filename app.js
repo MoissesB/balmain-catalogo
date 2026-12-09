@@ -799,8 +799,10 @@
   });
 
   async function downloadPdf() {
-    if (!order.items.length) return;
+    const pdfOrder = JSON.parse(JSON.stringify(order));
+    if (!pdfOrder.items.length) return;
     const progress = orderMinimumStatus();
+    const pdfSpecialOrder = String(pdfOrder.specialCode || "").trim().toUpperCase() === SPECIAL_ORDER_CODE;
     if (!progress.complete) {
       status.textContent = `Completa ${MINIMUM_ORDER_UNITS} piezas en total.`;
       return;
@@ -812,6 +814,7 @@
     status.textContent = "Preparando PDF…";
     try {
       if (!window.PDFLib) throw new Error("PDF library unavailable");
+      const customerOwner = window.INNOVA_CUSTOMER_OWNER?.() || null;
       const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
       const pdfDocument = await PDFDocument.create();
       const regular = await pdfDocument.embedFont(StandardFonts.Helvetica);
@@ -961,7 +964,7 @@
 
       status.textContent = "Preparando imágenes y datos del pedido…";
       const productImages = new Map();
-      await Promise.all(order.items.map(async (item) => {
+      await Promise.all(pdfOrder.items.map(async (item) => {
         const source = resolveOrderItemImage(item);
         productImages.set(item.key, await embedImageFromUrl(source));
       }));
@@ -1019,14 +1022,14 @@
       page.drawRectangle({ x: margin, y: y - 112, width: 511, height: 112, color: pale });
       drawText("DATOS DE LA OPTICA O EMPRESA", margin + 15, y - 20, 8, bold, gray);
       const leftDetails = [
-        ["Cliente", order.client.name],
-        ["Optica", order.client.optical],
-        ["Correo", order.client.email],
+        ["Cliente", pdfOrder.client.name],
+        ["Optica", pdfOrder.client.optical],
+        ["Correo", pdfOrder.client.email],
       ];
       const rightDetails = [
-        ["Empresa", order.client.company],
-        ["Telefono", order.client.phone],
-        ["Ubicacion", `${order.client.city}, ${order.client.country}`],
+        ["Empresa", pdfOrder.client.company],
+        ["Telefono", pdfOrder.client.phone],
+        ["Ubicacion", `${pdfOrder.client.city}, ${pdfOrder.client.country}`],
       ];
       leftDetails.forEach(([label, value], index) => {
         drawText(label.toUpperCase(), margin + 15, y - 42 - index * 22, 6, bold, gray);
@@ -1040,7 +1043,7 @@
 
       page.drawRectangle({ x: margin, y: y - 44, width: 511, height: 44, color: white, borderColor: line, borderWidth: 0.7 });
       drawText("FIRMAS INCLUIDAS", margin + 12, y - 17, 6, bold, gray);
-      const includedBrands = Object.keys(groupItemsByBrand(order.items));
+      const includedBrands = Object.keys(groupItemsByBrand(pdfOrder.items));
       const logoGap = 18;
       const logoSizes = includedBrands.map(brandLogoSize);
       const logosWidth = logoSizes.reduce((total, size) => total + size.width, 0)
@@ -1054,26 +1057,26 @@
       });
       y -= 62;
 
-      drawText(`TOTAL DEL PEDIDO: ${orderMinimumStatus().total} PIEZAS. MINIMO GLOBAL: ${MINIMUM_ORDER_UNITS} PIEZAS.`, margin, y, 7.5, bold, black);
+      drawText(`TOTAL DEL PEDIDO: ${progress.total} PIEZAS. MINIMO GLOBAL: ${MINIMUM_ORDER_UNITS} PIEZAS.`, margin, y, 7.5, bold, black);
       y -= 18;
-      if (specialOrderEnabled()) {
+      if (pdfSpecialOrder) {
         drawText(`CODIGO DE PEDIDO ESPECIAL: ${SPECIAL_ORDER_CODE}`, margin, y, 8, bold, black);
         y -= 14;
         drawText("Cantidad abierta. Sujeto a revision y confirmacion comercial de Innova.", margin, y, 7.5, regular, gray);
         y -= 24;
       }
 
-      if (order.client.notes.trim()) {
+      if (pdfOrder.client.notes.trim()) {
         drawText("OBSERVACIONES", margin, y, 7, bold, gray);
         y -= 13;
-        wrap(order.client.notes, regular, 8, 511).slice(0, 3).forEach((noteLine) => {
+        wrap(pdfOrder.client.notes, regular, 8, 511).slice(0, 3).forEach((noteLine) => {
           drawText(noteLine, margin, y, 8, regular, black);
           y -= 12;
         });
         y -= 12;
       }
 
-      for (const [brand, items] of Object.entries(groupItemsByBrand(order.items))) {
+      for (const [brand, items] of Object.entries(groupItemsByBrand(pdfOrder.items))) {
         if (y < 155) newPage();
         const brandTotal = items.reduce((total, item) => total + Number(item.quantity || 0), 0);
         page.drawRectangle({ x: margin, y: y - 38, width: 511, height: 38, color: black });
@@ -1082,7 +1085,7 @@
           drawBrandLogo(brand, margin + 14, y - 29, 108, 20);
         }
         drawText((brandLabels[brand] || brand).toUpperCase(), margin + 140, y - 24, 8, bold, white);
-        drawText(`${brandTotal} ${brandTotal === 1 ? "PIEZA" : "PIEZAS"}  ·  ${specialOrderEnabled() ? "CODIGO ESPECIAL" : "PEDIDO GLOBAL"}`, 360, y - 23, 7, bold, white);
+        drawText(`${brandTotal} ${brandTotal === 1 ? "PIEZA" : "PIEZAS"}  ·  ${pdfSpecialOrder ? "CODIGO ESPECIAL" : "PEDIDO GLOBAL"}`, 360, y - 23, 7, bold, white);
         y -= 50;
 
         for (const item of items) {
@@ -1176,7 +1179,7 @@
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement("a");
       link.href = url;
-      const companyName = (order.client.optical || order.client.company || "pedido")
+      const companyName = (pdfOrder.client.optical || pdfOrder.client.company || "pedido")
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -1185,6 +1188,7 @@
       link.download = `innova-boutique-${companyName}-${new Date().toISOString().slice(0, 10)}.pdf`;
       window.document.body.appendChild(link);
       link.click();
+      window.dispatchEvent(new CustomEvent("innova-customer:pdf", { detail: { order: pdfOrder, blob, owner: customerOwner } }));
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       status.textContent = translate("PDF descargado. Envíalo al equipo comercial de Innova Eyewear.");

@@ -58,6 +58,7 @@
   }
 
   function replace(items, client) {
+    if(window.INNOVA_CUSTOMER_REQUIRED)return;
     const payload = {
       type: "innova-boutique:replace-brand",
       brand: "balmain",
@@ -178,7 +179,7 @@
         overlay.querySelector("button").addEventListener("click", () => { overlay.hidden = true; });
       }
       overlay.hidden = false;
-      overlay.querySelector("iframe").src = window.INNOVA_LANGUAGE.url(`${portalUrl}/?embeddedOrder=1&v=20261209-language-entry1#pedido`);
+      overlay.querySelector("iframe").src = window.INNOVA_LANGUAGE.url(`${portalUrl}/?embeddedOrder=1&v=20261209-customer-live1#pedido`);
       updateGlobalCount();
     });
     document.addEventListener("click", (event) => {

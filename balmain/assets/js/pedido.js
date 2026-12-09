@@ -256,6 +256,10 @@
   function addProduct(product, variantIndex = 0, quantity = 1) {
     const item = productItem(product, variantIndex);
     const safeQuantity = Math.max(1, Math.min(999, Math.floor(Number(quantity)) || 1));
+    if(window.INNOVA_CUSTOMER_CATALOG?.enabled){
+      const payload={...item,brand:'balmain',name:item.model,key:`balmain:${item.sku}`,quantity:safeQuantity,image:item.image?new URL(item.image,location.href).href:'',catalogUrl:location.href};
+      window.INNOVA_CUSTOMER_CATALOG.add(payload).catch(()=>{state.message='No se pudo añadir. Inténtalo de nuevo.';renderDrawer();});return;
+    }
     const found = state.items.find((current) => current.key === item.key);
     if (found) found.quantity = Math.min(9999, found.quantity + safeQuantity);
     else state.items.push({ ...item, quantity: safeQuantity });

@@ -100,9 +100,10 @@
   }
 
   function targetUrl(route) {
-    const versions = {jisco:"20261209-language-entry1",akoni:"20261209-language-entry1",silhouette:"20261209-language-entry1"};
+    const versions = {jisco:"20261209-customer-live1",akoni:"20261209-customer-live1",silhouette:"20261209-customer-live1"};
     const url = new URL(brand === "alfred-kerbs" ? route.replace(/^\/+/, "") : "", source.replace(/\/+$/, "/"));
     if (versions[brand]) { url.searchParams.set("v", versions[brand]); url.hash = route; }
+    url.searchParams.set("customerAccess", "1");
     return window.INNOVA_LANGUAGE.url(url.href);
   }
 
@@ -132,6 +133,7 @@
   window.addEventListener("storage", updateOrderCount);
 
   function saveBrandOrder(payload) {
+    if (window.INNOVA_CUSTOMER_REQUIRED) return;
     const order = window.INNOVA_ORDER_STORE.snapshot(brand, payload.items, payload.client);
     updateOrderCount();
     frame.contentWindow?.postMessage({
@@ -152,7 +154,7 @@
   function showOrder() {
     if (!orderOverlay || !orderFrame) return;
     orderOverlay.hidden = false;
-    const orderUrl = window.INNOVA_LANGUAGE.url(`${location.origin}/?embeddedOrder=1&v=20261209-language-entry1#pedido`);
+    const orderUrl = window.INNOVA_LANGUAGE.url(`${location.origin}/?embeddedOrder=1&v=20261209-customer-live1#pedido`);
     if (orderFrame.src !== orderUrl) orderFrame.src = orderUrl;
     else orderFrame.contentWindow?.location.reload();
   }
@@ -174,6 +176,17 @@
       return;
     }
     if (event.source !== frame.contentWindow || event.origin !== sourceOrigin) return;
+    if (event.data?.type === "innova-customer:capabilities") {
+      frame.contentWindow?.postMessage({type:"innova-customer:capabilities",ready:Boolean(window.INNOVA_CUSTOMER_READY)},sourceOrigin);
+      return;
+    }
+    if (event.data?.type === "innova-customer:add" && event.data.item?.brand === brand) {
+      const {id,item}=event.data;
+      const done=result=>{updateOrderCount();frame.contentWindow?.postMessage({type:"innova-customer:add-result",id,...result},sourceOrigin);};
+      if(!window.INNOVA_CUSTOMER_REQUEST_ADD){done({error:"customer_access_unavailable"});return;}
+      window.INNOVA_CUSTOMER_REQUEST_ADD({id,item}).then(done,()=>done({error:"customer_access_failed"}));
+      return;
+    }
     if (event.data?.type === "innova:catalog-language" && ["es", "en", "fr"].includes(event.data.lang)) {
       window.INNOVA_LANGUAGE.set(event.data.lang, false);
       akoniLanguage = event.data.lang;
@@ -223,6 +236,7 @@
       return;
     }
     if (event.data?.type === "innova-boutique:add-item" && event.data.item?.brand === brand) {
+      if(window.INNOVA_CUSTOMER_REQUIRED){window.INNOVA_CUSTOMER_REQUEST_ADD?.({id:crypto.randomUUID(),item:event.data.item}).then(updateOrderCount);return;}
       window.INNOVA_ORDER_STORE.add(event.data.item);
       updateOrderCount();
       return;

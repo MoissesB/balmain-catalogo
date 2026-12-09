@@ -523,7 +523,7 @@
 
     <script>
       (async function () {
-        const version = "20261209-pdf-logos1";
+        const version = "20261209-customer-live1";
         const alternate = "https://moissesb.github.io/balmain-catalogo/";
         const steps = [
           ["config.js", () => Boolean(window.INNOVA_BOUTIQUE_CONFIG)],
@@ -534,6 +534,7 @@
           ["i18n.js", () => Boolean(window.INNOVA_I18N)],
           ["order-store.js", () => Boolean(window.INNOVA_ORDER_STORE)],
           ["app.js"],
+          ["customer/boot.js"],
         ];
         function load(url) {
           return new Promise((resolve) => {
