@@ -51,7 +51,7 @@
   let brandModalOpen = false;
   let akoniMode = "b2b";
   let akoniPersonalCount = 0;
-  let akoniLanguage = "es";
+  let akoniLanguage = window.INNOVA_LANGUAGE.locale;
   const akoniDockCopy = {
     es: {trade:"COMPRA PROFESIONAL",browse:"CATÁLOGO ABIERTO",help:"Cómo comprar",optician:"Visita tu óptica",title:"Cómo preparar tu selección",body:"Elige modelos, acabados y cantidades de cualquiera de las cinco marcas. Revisa el pedido global y descarga el PDF para contactar a Innova.",availability:"Disponibilidad y condiciones sujetas a confirmación comercial.",visitorTitle:"Encuentra tus próximas gafas",visitorBody:"Explora los modelos y consulta su disponibilidad en una óptica cercana. Innova atiende pedidos exclusivamente de profesionales de la óptica.",process:"Ver el proceso de compra →",selection:"MI SELECCIÓN",open:"Abrir mi selección",close:"Cerrar selección",brands:"Cambiar catálogo de marca",brandOpen:"Abrir",show:"Mostrar barra de marcas y selección",hide:"Ocultar barra de marcas y selección"},
     en: {trade:"FOR OPTICAL PROFESSIONALS",browse:"EXPLORE THE COLLECTION",help:"How to order",optician:"Ask your optician",title:"Put together your selection",body:"Choose models, finishes and quantities from any of the five brands. Review your combined order and download the PDF to send your enquiry to Innova.",availability:"Please contact Innova to confirm availability and commercial terms.",visitorTitle:"Find your next pair of glasses",visitorBody:"Explore the frames and ask your local optician about availability. Innova supplies optical professionals exclusively.",process:"How to place a trade enquiry →",selection:"MY SELECTION",open:"Open my selection",close:"Close selection",brands:"Switch brand catalogue",brandOpen:"Open",show:"Show brands and selection bar",hide:"Hide brands and selection bar"},
@@ -62,7 +62,7 @@
     dock.hidden = dockCollapsed || brandModalOpen;
     dockToggle.hidden = brandModalOpen;
     dockToggle.setAttribute("aria-expanded", String(!dockCollapsed));
-    dockToggle.setAttribute("aria-label", brand === "akoni" ? akoniDockCopy[akoniLanguage][dockCollapsed ? "show" : "hide"] : dockCollapsed ? "Mostrar barra de marcas y selección" : "Ocultar barra de marcas y selección");
+    dockToggle.setAttribute("aria-label", akoniDockCopy[akoniLanguage][dockCollapsed ? "show" : "hide"]);
     dockToggle.textContent = dockCollapsed ? "↑" : "↓";
     dockToggle.classList.toggle("is-collapsed", dockCollapsed);
   }
@@ -100,10 +100,10 @@
   }
 
   function targetUrl(route) {
-    if (brand === "jisco") return `${source.replace(/\/+$/, "/")}?v=20261018-jisco-blog#${route}`;
-    if (brand === "akoni") return `${source.replace(/\/+$/, "/")}?v=20261121-languages-materials#${route}`;
-    if (brand === "silhouette") return `${source.replace(/\/+$/, "/")}?v=20261209-global-minimum1#${route}`;
-    return new URL(route.replace(/^\/+/, ""), source.replace(/\/+$/, "/")).href;
+    const versions = {jisco:"20261209-language-entry1",akoni:"20261209-language-entry1",silhouette:"20261209-language-entry1"};
+    const url = new URL(brand === "alfred-kerbs" ? route.replace(/^\/+/, "") : "", source.replace(/\/+$/, "/"));
+    if (versions[brand]) { url.searchParams.set("v", versions[brand]); url.hash = route; }
+    return window.INNOVA_LANGUAGE.url(url.href);
   }
 
   function showRoute() {
@@ -152,7 +152,8 @@
   function showOrder() {
     if (!orderOverlay || !orderFrame) return;
     orderOverlay.hidden = false;
-    if (!orderFrame.src) orderFrame.src = `${location.origin}/?embeddedOrder=1&v=20261209-global-minimum1#pedido`;
+    const orderUrl = window.INNOVA_LANGUAGE.url(`${location.origin}/?embeddedOrder=1&v=20261209-language-entry1#pedido`);
+    if (orderFrame.src !== orderUrl) orderFrame.src = orderUrl;
     else orderFrame.contentWindow?.location.reload();
   }
   function hideOrder() {
@@ -173,6 +174,12 @@
       return;
     }
     if (event.source !== frame.contentWindow || event.origin !== sourceOrigin) return;
+    if (event.data?.type === "innova:catalog-language" && ["es", "en", "fr"].includes(event.data.lang)) {
+      window.INNOVA_LANGUAGE.set(event.data.lang, false);
+      akoniLanguage = event.data.lang;
+      updateDockVisibility();
+      return;
+    }
     if (event.data?.type === "innova-boutique:open-order") {
       showOrder();
       return;
@@ -180,6 +187,7 @@
     if (event.data?.type === "innova-boutique:akoni-mode" && brand === "akoni") {
       akoniMode = event.data.mode === "b2c" ? "b2c" : "b2b";
       akoniLanguage = ["es", "en", "fr"].includes(event.data.lang) ? event.data.lang : "es";
+      window.INNOVA_LANGUAGE.set(akoniLanguage, false);
       const words = akoniDockCopy[akoniLanguage];
       document.documentElement.lang = akoniLanguage;
       akoniPersonalCount = 0;

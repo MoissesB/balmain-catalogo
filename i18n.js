@@ -1,11 +1,32 @@
 (function () {
   const STORAGE_KEY = "innova-boutique-language";
   const supported = ["es", "en", "fr"];
-  let locale = supported.includes(localStorage.getItem(STORAGE_KEY))
+  let locale = window.INNOVA_LANGUAGE?.locale || (supported.includes(localStorage.getItem(STORAGE_KEY))
     ? localStorage.getItem(STORAGE_KEY)
-    : "es";
+    : "es");
 
   const en = {
+    "Idioma": "Language",
+    "Abrir Akoni": "Open Akoni",
+    "Abrir JISCO": "Open JISCO",
+    "Abrir el catálogo de Silhouette": "Open the Silhouette catalogue",
+    "Abrir el inicio de Balmain": "Open the Balmain homepage",
+    "Abrir el catálogo de Alfred Kerbs": "Open the Alfred Kerbs catalogue",
+    "Actualización en curso": "Update in progress",
+    "Estamos preparando una nueva experiencia.": "A new experience is on its way.",
+    "Actualizamos nuestra boutique para presentar las colecciones de Akoni, Silhouette, Balmain Eyewear, JISCO y Alfred Kerbs con una experiencia más completa.": "We are updating our boutique to bring you a richer experience of the Akoni, Silhouette, Balmain Eyewear, JISCO and Alfred Kerbs collections.",
+    "Volvemos muy pronto.": "We’ll be back soon.",
+    "Distribución profesional por Innova Eyewear": "Professional distribution by Innova Eyewear",
+    "Miami · Barcelona · París · Austria": "Miami · Barcelona · Paris · Austria",
+    "02 · Austria": "02 · Austria",
+    "02 · AUSTRIA": "02 · AUSTRIA",
+    "05 · Barcelona": "05 · Barcelona",
+    "05 · BARCELONA": "05 · BARCELONA",
+    "La marca": "The brand",
+    "Blog": "Journal",
+    "París": "Paris",
+    "Óptica · Sol · © Akoni Eyewear": "Optical · Sunglasses · © Akoni Eyewear",
+    "Cinco firmas.": "Five houses.",
     "Mínimo de 50 piezas en total, combinando cualquiera de las cinco marcas.": "Minimum order: 50 pieces in total, in any combination of the five brands.",
     "Explora cada catálogo y reúne tus referencias en una sola selección para consultar con Innova. El mínimo es de 50 piezas en total, de una marca o combinando las cinco.": "Explore each catalogue and bring your chosen frames together in one selection for Innova to review. The minimum is 50 pieces in total, from one brand or a mix of brands.",
     "Alcanza 50 piezas en total, de una sola marca o combinando varias.": "Reach 50 pieces in total, from a single brand or a mix of brands.",
@@ -205,6 +226,27 @@
   };
 
   const fr = {
+    "Idioma": "Langue",
+    "Abrir Akoni": "Ouvrir Akoni",
+    "Abrir JISCO": "Ouvrir JISCO",
+    "Abrir el catálogo de Silhouette": "Ouvrir le catalogue Silhouette",
+    "Abrir el inicio de Balmain": "Ouvrir l’accueil Balmain",
+    "Abrir el catálogo de Alfred Kerbs": "Ouvrir le catalogue Alfred Kerbs",
+    "Actualización en curso": "Mise à jour en cours",
+    "Estamos preparando una nueva experiencia.": "Une nouvelle expérience se prépare.",
+    "Actualizamos nuestra boutique para presentar las colecciones de Akoni, Silhouette, Balmain Eyewear, JISCO y Alfred Kerbs con una experiencia más completa.": "Nous faisons évoluer notre boutique pour vous faire découvrir plus en détail les collections Akoni, Silhouette, Balmain Eyewear, JISCO et Alfred Kerbs.",
+    "Volvemos muy pronto.": "À très bientôt.",
+    "Distribución profesional por Innova Eyewear": "Distribution professionnelle par Innova Eyewear",
+    "Miami · Barcelona · París · Austria": "Miami · Barcelone · Paris · Autriche",
+    "02 · Austria": "02 · Autriche",
+    "02 · AUSTRIA": "02 · AUTRICHE",
+    "05 · Barcelona": "05 · Barcelone",
+    "05 · BARCELONA": "05 · BARCELONE",
+    "La marca": "La marque",
+    "Blog": "Journal",
+    "París": "Paris",
+    "Óptica · Sol · © Akoni Eyewear": "Optique · Solaire · © Akoni Eyewear",
+    "Cinco firmas.": "Cinq maisons.",
     ...en,
     "Mínimo de 50 piezas en total, combinando cualquiera de las cinco marcas.": "Minimum de commande : 50 pièces au total, toutes marques confondues.",
     "Explora cada catálogo y reúne tus referencias en una sola selección para consultar con Innova. El mínimo es de 50 piezas en total, de una marca o combinando las cinco.": "Explorez chaque catalogue et réunissez les montures de votre choix dans une seule sélection à soumettre à Innova. Le minimum est de 50 pièces au total, d’une seule marque ou de plusieurs marques.",
@@ -527,6 +569,7 @@
     if (!supported.includes(nextLocale)) return;
     locale = nextLocale;
     localStorage.setItem(STORAGE_KEY, locale);
+    window.INNOVA_LANGUAGE?.set(locale);
     scheduleTranslation();
   }
 

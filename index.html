@@ -14,7 +14,7 @@
     <meta property="og:image" content="https://innova-boutique.com/assets/campaign-balmain.webp">
     <title>Innova Boutique · Luxury Eyewear Portfolio</title>
     <script>if(new URLSearchParams(location.search).has('embeddedOrder'))document.documentElement.classList.add('is-embedded-order');</script>
-    <link rel="stylesheet" href="styles.css?v=20261111-marquee-refine">
+    <link rel="stylesheet" href="styles.css?v=20261209-language-entry1-20261111-marquee-refine">
     <script src="config.js?v=20261209-cart-repair2"></script>
     <script src="meta-pixel.js?v=20260826-pageview"></script>
     <script defer src="innova-analytics.js?v=20261204-ga4"></script>
@@ -523,13 +523,14 @@
 
     <script>
       (async function () {
-        const version = "20261209-global-minimum1";
+        const version = "20261209-language-entry1";
         const alternate = "https://moissesb.github.io/balmain-catalogo/";
         const steps = [
           ["config.js", () => Boolean(window.INNOVA_BOUTIQUE_CONFIG)],
           ["vendor/pdf-lib.min.js", () => Boolean(window.PDFLib)],
           ["catalog-showcase-data.js", () => Boolean(window.INNOVA_SHOWCASE_PRODUCTS)],
           ["fw26-showcase.js"],
+          ["language-entry.js", () => Boolean(window.INNOVA_LANGUAGE)],
           ["i18n.js", () => Boolean(window.INNOVA_I18N)],
           ["order-store.js", () => Boolean(window.INNOVA_ORDER_STORE)],
           ["app.js"],
