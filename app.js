@@ -551,7 +551,18 @@
     return Object.keys(errors).map((key) => labels[key]).join(", ");
   }
 
-  function renderOrder() {
+  function orderBrandSummary(brand, total, special) {
+    const minimum = brandMinimum(brand);
+    const complete = special || total >= minimum;
+    return {
+      count: `${special || !minimum ? total : `${total}/${minimum}`} ${total === 1 && (special || !minimum) ? "pieza" : "piezas"}`,
+      complete,
+      percent: special || !minimum ? 100 : Math.min(100, total / minimum * 100),
+      note: special ? "Pedido especial · sujeto a confirmación" : minimum ? (complete ? "Mínimo completado" : minimum - total === 1 ? "Falta 1 pieza" : `Faltan ${minimum - total} piezas`) : "Sin mínimo configurado · sujeto a confirmación comercial",
+    };
+  }
+
+  function renderOrder(preserveItems = false) {
     const special = specialOrderEnabled();
     const totalUnits = order.items.reduce((total, item) => total + Number(item.quantity || 0), 0);
     const totals = brandTotals();
@@ -622,6 +633,16 @@
     }
 
     if (!itemsRoot) return;
+    if (preserveItems) {
+      itemsRoot.querySelectorAll("[data-order-brand]").forEach((group) => {
+        const summary = orderBrandSummary(group.dataset.orderBrand, totals[group.dataset.orderBrand] || 0, special);
+        group.querySelector("h3 span").textContent = summary.count;
+        group.querySelector(".brand-minimum").classList.toggle("is-complete", summary.complete);
+        group.querySelector(".brand-minimum i").style.width = `${summary.percent}%`;
+        group.querySelector(".brand-minimum small").textContent = summary.note;
+      });
+      return;
+    }
     if (!order.items.length) {
       itemsRoot.innerHTML = `
         <div class="empty-order">
@@ -633,12 +654,14 @@
       return;
     }
 
-    itemsRoot.innerHTML = Object.entries(groupItemsByBrand(order.items)).map(([brand, items]) => `
-      <section class="order-brand-group">
-        <h3>${escapeHtml(brandLabels[brand] || brand)} <span>${special || !brandMinimum(brand) ? totals[brand] : `${totals[brand]}/${brandMinimum(brand)}`} ${totals[brand] === 1 && (special || !brandMinimum(brand)) ? "pieza" : "piezas"}</span></h3>
-        <div class="brand-minimum ${special || totals[brand] >= brandMinimum(brand) ? "is-complete" : ""}">
-          <span><i style="width:${special || !brandMinimum(brand) ? 100 : Math.min(100, (totals[brand] / brandMinimum(brand)) * 100)}%"></i></span>
-          <small>${special ? "Pedido especial · sujeto a confirmación" : brandMinimum(brand) ? (totals[brand] >= brandMinimum(brand) ? "Mínimo completado" : `Faltan ${brandMinimum(brand) - totals[brand]} piezas`) : "Sin mínimo configurado · sujeto a confirmación comercial"}</small>
+    itemsRoot.innerHTML = Object.entries(groupItemsByBrand(order.items)).map(([brand, items]) => {
+      const summary = orderBrandSummary(brand, totals[brand], special);
+      return `
+      <section class="order-brand-group" data-order-brand="${escapeHtml(brand)}">
+        <h3>${escapeHtml(brandLabels[brand] || brand)} <span>${summary.count}</span></h3>
+        <div class="brand-minimum ${summary.complete ? "is-complete" : ""}">
+          <span><i style="width:${summary.percent}%"></i></span>
+          <small>${summary.note}</small>
         </div>
         ${items.map((item) => `
           <article>
@@ -647,7 +670,7 @@
             <label><span>Cantidad</span><input type="number" min="1" max="999" step="1" value="${Number(item.quantity) || 1}" data-order-quantity="${escapeHtml(item.key)}"></label>
             <button type="button" data-order-remove="${escapeHtml(item.key)}" aria-label="Quitar ${escapeHtml(item.name || item.model)}">×</button>
           </article>`).join("")}
-      </section>`).join("");
+      </section>`; }).join("");
 
     itemsRoot.querySelectorAll("[data-order-quantity]").forEach((input) => {
       const persistQuantity = () => {
@@ -659,6 +682,7 @@
           const entry = current.items.find(entry => entry.key === input.dataset.orderQuantity);
           if (entry) entry.quantity = value;
         });
+        renderOrder(true);
       };
       input.addEventListener("input", persistQuantity);
       input.addEventListener("change", () => {

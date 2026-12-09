@@ -409,6 +409,7 @@
     const replacements = target === "en"
       ? [
           [/^(\d+(?:\/\d+)?) piezas$/, "$1 pieces"],
+          [/^Falta 1 pieza$/, "1 piece remaining"],
           [/^Faltan (\d+) piezas$/, "$1 pieces remaining"],
           [/^Completa 50 piezas en (.+)\.$/, "Reach 50 pieces for $1."],
           [/^Revisa: (.+)\.$/, "Review: $1."],
@@ -418,6 +419,7 @@
         ]
       : [
           [/^(\d+(?:\/\d+)?) piezas$/, "$1 pièces"],
+          [/^Falta 1 pieza$/, "1 pièce restante"],
           [/^Faltan (\d+) piezas$/, "$1 pièces restantes"],
           [/^Completa 50 piezas en (.+)\.$/, "Atteignez 50 pièces pour $1."],
           [/^Revisa: (.+)\.$/, "Vérifiez : $1."],
