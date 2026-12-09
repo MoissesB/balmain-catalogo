@@ -6,6 +6,15 @@
     : "es");
 
   const en = {
+    "Innova Boutique, inicio": "Innova Boutique home",
+    "Campaña Akoni Eyewear": "Akoni Eyewear campaign",
+    "Campaña Silhouette Iconic Shades 4093": "Silhouette Iconic Shades 4093 campaign",
+    "Campaña editorial Balmain Eyewear": "Balmain Eyewear campaign",
+    "Campaña editorial Alfred Kerbs": "Alfred Kerbs campaign",
+    "Campaña original MARÉA de JISCO": "JISCO MARÉA campaign",
+    "Campaña de producto Silhouette sobre fondo blanco": "Silhouette frames on a white background",
+    "Montura Silhouette Urban LITE": "Silhouette Urban LITE frame",
+
     "Idioma": "Language",
     "Abrir Akoni": "Open Akoni",
     "Abrir JISCO": "Open JISCO",
@@ -226,6 +235,15 @@
   };
 
   const fr = {
+    "Innova Boutique, inicio": "Accueil Innova Boutique",
+    "Campaña Akoni Eyewear": "Campagne Akoni Eyewear",
+    "Campaña Silhouette Iconic Shades 4093": "Campagne Silhouette Iconic Shades 4093",
+    "Campaña editorial Balmain Eyewear": "Campagne Balmain Eyewear",
+    "Campaña editorial Alfred Kerbs": "Campagne Alfred Kerbs",
+    "Campaña original MARÉA de JISCO": "Campagne JISCO MARÉA",
+    "Campaña de producto Silhouette sobre fondo blanco": "Montures Silhouette sur fond blanc",
+    "Montura Silhouette Urban LITE": "Monture Silhouette Urban LITE",
+
     "Idioma": "Langue",
     "Abrir Akoni": "Ouvrir Akoni",
     "Abrir JISCO": "Ouvrir JISCO",
@@ -520,7 +538,7 @@
   }
 
   function translateAttributes(element) {
-    const names = ["placeholder", "aria-label", "title", "content"];
+    const names = ["placeholder", "aria-label", "title", "alt", "content"];
     let sources = attributeSources.get(element);
     if (!sources) {
       sources = new Map();
@@ -547,7 +565,7 @@
       translateTextNode(node);
       node = walker.nextNode();
     }
-    document.querySelectorAll("[placeholder], [aria-label], [title], meta[name='description']").forEach(translateAttributes);
+    document.querySelectorAll("[placeholder], [aria-label], [title], [alt], meta[name='description']").forEach(translateAttributes);
     document.documentElement.lang = locale;
     document.querySelectorAll("[data-language]").forEach((button) => {
       const active = button.dataset.language === locale;
@@ -591,6 +609,6 @@
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["placeholder", "aria-label", "title"]
+    attributeFilter: ["placeholder", "aria-label", "title", "alt"]
   });
 })();
