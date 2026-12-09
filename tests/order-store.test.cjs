@@ -48,3 +48,16 @@ test('nested bridges do not replay stale snapshots behind the authoritative wrap
  vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../order-bridge.js'),'utf8'),{window:{top,parent,addEventListener(){listeners++}}});
  assert.equal(listeners,0);
 });
+test('removing a line globally survives catalogue reload and unchanged source hydration',()=>{
+ const {store,shared}=fixture();store.snapshot('balmain',[item('B',2)],{});
+ store.update(order=>{order.items=[]});
+ const reopened=fixture(shared).store;reopened.snapshot('balmain',[],{});reopened.snapshot('balmain',[item('B',2)],{});
+ assert.equal(reopened.read().items.length,0);
+ reopened.snapshot('balmain',[item('B',3)],{});assert.equal(reopened.read().items[0].quantity,1);
+});
+test('a global quantity edit is preserved by a fresh copy of the old source snapshot',()=>{
+ const {store,shared}=fixture();store.snapshot('balmain',[item('B',10)],{});
+ store.update(order=>{order.items[0].quantity=51});
+ fixture(shared).store.snapshot('balmain',[item('B',10)],{});
+ assert.equal(store.read().items[0].quantity,51);
+});

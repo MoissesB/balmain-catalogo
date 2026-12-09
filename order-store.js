@@ -62,8 +62,13 @@
         if (first || !Object.keys(previous).length) {
           // Hydration/reopening can contain an older or partial snapshot.
           // Merge without deleting or reducing the authoritative global draft.
-          if (next && !existing) current.set(key, next);
-          else if (next && existing) current.set(key, { ...next, quantity: Math.max(quantity(existing.quantity), next.quantity) });
+          if (!next || (before && next.quantity === before)) continue;
+          if (before) {
+            // A globally removed/edited line must not be resurrected on reload.
+            const added = Math.max(0, next.quantity - before);
+            if (added) current.set(key, { ...next, quantity: quantity(Number(existing?.quantity || 0) + added) });
+          } else if (!existing) current.set(key, next);
+          else current.set(key, { ...next, quantity: Math.max(quantity(existing.quantity), next.quantity) });
         } else if (next) {
           const delta = next.quantity - before;
           if (delta && (existing || delta > 0)) {
