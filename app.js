@@ -497,9 +497,12 @@
   function resolveOrderItemImage(item) {
     if (!item.image) return "";
     try {
-      const resolved = new URL(item.image, config.brands?.[item.brand] || window.location.origin);
+      const brandBase = config.brandAssets?.[item.brand]
+        || config.brands?.[item.brand]
+        || window.location.origin;
+      const resolved = new URL(item.image, new URL(brandBase, window.location.origin));
       const catalogIndex = resolved.pathname.indexOf("/catalog/");
-      if (catalogIndex >= 0 && resolved.origin !== window.location.origin) {
+      if (catalogIndex >= 0 && !resolved.pathname.startsWith("/pdf-assets/")) {
         if (item.brand === "alfred-kerbs") {
           return new URL(`/pdf-assets/alfred${resolved.pathname.slice(catalogIndex)}`, window.location.origin).href;
         }
