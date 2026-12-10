@@ -511,9 +511,14 @@
           </section>
         </div>
         <footer class="order-footer">
-          <div><span>Total</span><b><strong data-order-units>0</strong> piezas · <strong data-order-brands>0</strong> <span data-order-brands-label>marcas incluidas</span></b></div>
-          <section class="order-access-code"><label for="order-code-input">Código de pedido especial</label><div class="order-code-actions"><input id="order-code-input" type="text" data-order-code autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Introduce tu código" aria-describedby="order-code-status"><button type="button" data-order-code-apply>Aplicar</button><button type="button" data-order-code-remove hidden>Quitar cupón</button></div><small id="order-code-status" data-order-code-status role="status">Con un código autorizado puedes preparar un pedido de cualquier cantidad. Sujeto a confirmación comercial.</small></section>
-          <div class="order-minimum-note" data-order-minimum>Mínimo de 50 piezas en total, combinando cualquiera de las cinco marcas.</div>
+          <div class="order-footer-total"><span>Total</span><b><strong data-order-units>0</strong> piezas · <strong data-order-brands>0</strong> <span data-order-brands-label>marcas incluidas</span></b></div>
+          <details class="order-footer-details">
+            <summary>Código especial y condiciones</summary>
+            <div class="order-footer-options">
+              <section class="order-access-code"><label for="order-code-input">Código de pedido especial</label><div class="order-code-actions"><input id="order-code-input" type="text" data-order-code autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Introduce tu código" aria-describedby="order-code-status"><button type="button" data-order-code-apply>Aplicar</button><button type="button" data-order-code-remove hidden>Quitar cupón</button></div><small id="order-code-status" data-order-code-status role="status">Con un código autorizado puedes preparar un pedido de cualquier cantidad. Sujeto a confirmación comercial.</small></section>
+              <div class="order-minimum-note" data-order-minimum>Mínimo de 50 piezas en total, combinando cualquiera de las cinco marcas.</div>
+            </div>
+          </details>
           <p data-order-status role="status"></p>
           <button class="button button-dark" type="button" data-order-pdf>Descargar pedido en PDF</button>
           <a class="order-contact-link" data-order-contact href="mailto:info@innova-eyewear.com" hidden>Contactar a Innova para enviar el PDF →</a>
