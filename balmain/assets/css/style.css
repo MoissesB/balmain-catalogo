@@ -3853,9 +3853,7 @@ body { padding-bottom: 72px; }
   object-fit: contain;
 }
 
-.balmain-catalog-dock__silhouette img { width: 118px; max-height: 36px; }
-.balmain-catalog-dock__jisco img { width: 100px; max-height: 32px; }
-.balmain-catalog-dock__akoni strong { font: 600 clamp(15px, 1.7vw, 25px) Manrope, Arial, sans-serif; letter-spacing: -.09em; }
+.balmain-catalog-dock__akoni strong { color: #123c33; font: 500 20px/1 Arial, sans-serif; letter-spacing: -.08em; }
 
 .balmain-catalog-dock__order-slot {
   display: flex;
@@ -3920,13 +3918,38 @@ body { padding-bottom: 72px; }
 
   .balmain-catalog-dock__brands {
     height: 44px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     grid-column: 1 / -1;
     grid-row: 1;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 8px;
+    scroll-padding-inline-end: 100vw;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
   }
 
+  .balmain-catalog-dock__brands::-webkit-scrollbar { display: none; }
+
   .balmain-catalog-dock__brands > a {
-    width: calc((100vw - 42px)/5);
+    width: 156px;
+    min-width: 156px;
+    flex: 0 0 156px;
     padding: 7px 5px;
+    scroll-snap-align: start;
+    scroll-margin-inline: 8px;
+  }
+
+  .balmain-catalog-dock__brands > a:focus-visible {
+    z-index: 1;
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
   }
 
   .balmain-catalog-dock__brands img {
@@ -3934,8 +3957,7 @@ body { padding-bottom: 72px; }
     max-height: 25px;
   }
 
-  .balmain-catalog-dock__silhouette img { width: 80px; max-height: 22px; }
-  .balmain-catalog-dock__jisco img { width: 75px; max-height: 22px; }
+  .balmain-catalog-dock__akoni strong { font-size: 13px; }
 
   .balmain-catalog-dock .balmain-commercial-help {
     width: 100%;
