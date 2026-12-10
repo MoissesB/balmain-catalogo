@@ -949,3 +949,36 @@ html[lang="en"] .product-preview-media::after { content: "ZOOM IN"; }
 html[lang="fr"] .product-preview-media::after { content: "AGRANDIR"; }
 html[lang="en"] .focus-card::after { content: "EXPLORE BRAND ↗"; }
 html[lang="fr"] .focus-card::after { content: "DÉCOUVRIR LA MARQUE ↗"; }
+
+/* Mobile brand strip: swipe to each full logo without page-level overflow. */
+@media (max-width: 680px) {
+  .hero-film__brands {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: repeat(5, minmax(156px, 1fr));
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 8px;
+    scroll-padding-inline-end: 100vw;
+  }
+  .hero-film__brands::-webkit-scrollbar {
+    display: none;
+  }
+  .hero-film__brands > a {
+    scroll-snap-align: start;
+    scroll-margin-inline: 8px;
+  }
+  .hero-film__brands > a:focus-visible {
+    z-index: 1;
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+  .hero-film__brands > a.is-active:focus-visible {
+    color: var(--ink);
+  }
+}
