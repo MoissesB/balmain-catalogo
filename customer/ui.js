@@ -1,5 +1,6 @@
 (async function(){
   'use strict';
+  if(window.INNOVA_CUSTOMER_ACCOUNT_DISABLED||window.INNOVA_CUSTOMER_CONFIG?.accountAccessDisabled)return;
   if(window.INNOVA_CUSTOMER_UI)return;window.INNOVA_CUSTOMER_UI=true;
   const base=new URL('./',document.currentScript.src),KEY='innova-boutique-order-v1';
   const text={
