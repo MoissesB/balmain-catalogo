@@ -16,6 +16,7 @@ var InnovaVerifiedAccess = (function () {
         if (!result[k]) fail('required_' + k);
       });
       if (!/^\+\d[\d\s().-]{6,}$/.test(result.phone)) fail('invalid_phone');
+      result.notes = String(value && value.notes || '').trim().slice(0, 2000);
       return result;
     }
     function selection(value) {
@@ -23,14 +24,14 @@ var InnovaVerifiedAccess = (function () {
       var seen = {};
       var items = value.items.map(function (item) {
         var r = {};
-        ['brand','key','sku','name','color','size','image'].forEach(function (k) {
+        ['brand','key','sku','name','color','size','image','model','variant','productId','description'].forEach(function (k) {
           r[k] = String(item[k] || '').trim().slice(0, k === 'image' ? 1000 : 300);
         });
         if (!r.brand || !r.key) fail('invalid_item');
         var key = r.brand + ':' + r.key;
         if (seen[key]) fail('duplicate_item');
         seen[key] = true;
-        if (r.image && !/^https:\/\/(innova-boutique\.com|thalia-innova\.com)\//i.test(r.image)) r.image = '';
+        if (r.image && !/^(?:https:\/\/(?:innova-boutique\.com|thalia-innova\.com|alfred-kerbs-innova-eyewear\.moisses\.chatgpt\.site)\/|\/?(?:catalog|assets|pdf-assets)\/)/i.test(r.image)) r.image = '';
         r.quantity = Number(item.quantity);
         if (!Number.isInteger(r.quantity) || r.quantity < 1 || r.quantity > 10000) fail('invalid_quantity');
         return r;
@@ -99,7 +100,8 @@ var InnovaVerifiedAccess = (function () {
         var auth = session(input), latest = env.get('latest', auth.session.owner);
         switch (input.action) {
           case 'active': return {signedIn: true, email: auth.user.email, registrationRequired: !auth.user.client,
-            revision: latest ? latest.revision : 0, selection: latest ? copy(latest.selection) : null};
+            revision: latest ? latest.revision : 0, selection: latest ? copy(latest.selection) : null,
+            clientSequence:latest && latest.clients && latest.clients[input.clientId] ? latest.clients[input.clientId].sequence : 0};
           case 'register':
             if (auth.user.client) fail('already_registered');
             auth.user.client = profileFields(input.client, auth.user.email);
@@ -108,10 +110,15 @@ var InnovaVerifiedAccess = (function () {
           case 'save':
             if (!auth.user.client) fail('registration_required');
             if (!/^[a-f0-9-]{16,80}$/i.test(String(input.mutationId || ''))) fail('invalid_mutation');
-            if (latest && latest.mutationId === input.mutationId) return {saved: true, revision: latest.revision};
+            if (!/^[a-f0-9-]{16,80}$/i.test(String(input.clientId || '')) || !Number.isSafeInteger(input.sequence) || input.sequence < 1) fail('invalid_mutation');
+            var clients=latest && latest.clients || {},receipt=clients[input.clientId];
+            if(receipt && input.sequence<=receipt.sequence)return {saved:true,revision:receipt.revision};
+            if(input.sequence!==(receipt?receipt.sequence:0)+1)fail('invalid_mutation');
+            if(!receipt && Object.keys(clients).length>=128)fail('invalid_mutation');
             if (input.revision !== (latest ? latest.revision : 0)) fail('revision_conflict');
             var next = {selection: selection(input.selection), revision: (latest ? latest.revision : 0) + 1,
-              updatedAt: now, mutationId: input.mutationId};
+              updatedAt: now, mutationId: input.mutationId,clients:clients};
+            next.clients[input.clientId]={sequence:input.sequence,revision:next.revision};
             env.put('latest', auth.session.owner, next);
             return {saved: true, revision: next.revision};
           case 'exportProfile':

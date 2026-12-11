@@ -577,7 +577,9 @@
     if (brands) brands.textContent = String(completedBrands);
     if (brandsLabel) brandsLabel.textContent = completedBrands === 1 ? "marca incluida" : "marcas incluidas";
     const progress = orderMinimumStatus();
-    const clientErrors = clientValidationErrors();
+    const verifiedIdentity=window.INNOVA_VERIFIED_ACCESS?.identity();
+    const clientErrors = verifiedIdentity ? (verifiedIdentity.registrationRequired ? {name:'Completa el registro de Mi cuenta.'} : {}) : clientValidationErrors();
+    document.querySelector('.order-client')?.toggleAttribute('hidden',Boolean(verifiedIdentity));
     const ready = order.items.length > 0 && progress.complete && Object.keys(clientErrors).length === 0;
     document.querySelector("[data-order-pdf]")?.toggleAttribute(
       "disabled",
@@ -810,12 +812,15 @@
       status.textContent = `Completa ${MINIMUM_ORDER_UNITS} piezas en total.`;
       return;
     }
-    if (!validateClient()) {
+    const verifiedIdentity=window.INNOVA_VERIFIED_ACCESS?.identity();
+    if (verifiedIdentity?.registrationRequired || (!verifiedIdentity && !validateClient())) {
       status.textContent = `No se puede descargar todavía. Revisa: ${clientIssueSummary(clientValidationErrors())}.`;
       return;
     }
     status.textContent = "Preparando PDF…";
     try {
+      // Fetch account fields only after this explicit download click, into this PDF only.
+      if(verifiedIdentity)pdfOrder.client=await window.INNOVA_VERIFIED_ACCESS.ownPdfClient();
       if (!window.PDFLib) throw new Error("PDF library unavailable");
       const customerOwner = window.INNOVA_CUSTOMER_OWNER?.() || null;
       const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
@@ -1202,6 +1207,7 @@
   }
 
   document.querySelector("[data-order-pdf]")?.addEventListener("click", downloadPdf);
+  window.addEventListener('innova-verified:changed',()=>{order=readOrder();renderOrder();});
   renderOrder();
   if (window.location.hash === "#pedido") setDrawer(true);
   window.addEventListener("hashchange", () => {

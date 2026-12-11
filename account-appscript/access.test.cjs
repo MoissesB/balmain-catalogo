@@ -5,8 +5,8 @@ const {create} = require('./AccessCore.js');
 
 const registration = {name:'Persona QA ficticia',company:'Empresa QA ficticia',optical:'Óptica QA ficticia',phone:'+34 000 000 000',city:'Ciudad QA',country:'País QA'};
 const selection = {client:{name:'MUST NOT BE SAVED'},items:[
-  {brand:'Alfred Kerbs',key:'AK-2-LORD-GR',sku:'AK-2-LORD-GR',name:'LORD',quantity:1},
-  {brand:'Silhouette',key:'4083-6130',sku:'4083-6130',name:'ANTIBES',quantity:2}
+  {brand:'Alfred Kerbs',key:'AK-2-LORD-GR',sku:'AK-2-LORD-GR',name:'LORD',quantity:1,image:'https://alfred-kerbs-innova-eyewear.moisses.chatgpt.site/catalog/optical/lord/gr/frontal-AK-2-LORD_2_FRONT_GY.jpg'},
+  {brand:'Silhouette',key:'4083-6130',sku:'4083-6130',name:'ANTIBES',quantity:2,image:'https://thalia-innova.com/innova-silhouette-catalogo/catalog/silhouette/antibes-4083/4083-6130/frame-0000.jpg'}
 ]};
 function fixture(){
   let time=1800000000000;
@@ -60,22 +60,25 @@ test('resending invalidates previous credentials and throttles per address',()=>
 });
 test('one latest selection syncs across two devices, with revision conflict and idempotent save',()=>{
   const f=fixture(),a=f.login();f.advance(60001);const b=f.login();
-  let save={action:'save',token:a.token,revision:0,mutationId:crypto.randomUUID(),selection};
+  const bClient=crypto.randomUUID();
+  let save={action:'save',token:a.token,revision:0,mutationId:crypto.randomUUID(),clientId:crypto.randomUUID(),sequence:1,selection};
   assert.deepEqual(f.call(save),{saved:true,revision:1});
   assert.deepEqual(f.call(save),{saved:true,revision:1});
   const active=f.call({action:'active',token:b.token});
   assert.equal(active.selection.items[0].sku,'AK-2-LORD-GR');
   assert.equal(active.selection.items[1].sku,'4083-6130');
+  assert.equal(active.selection.items[0].image,selection.items[0].image);
+  assert.equal(active.selection.items[1].image,selection.items[1].image);
   assert.equal(active.selection.client,undefined);
   assert.equal(active.client,undefined);
-  assert.throws(()=>f.call({...save,token:b.token,mutationId:crypto.randomUUID()}),/revision_conflict/);
-  f.call({...save,token:b.token,revision:1,mutationId:crypto.randomUUID(),selection:{items:[]}});
+  assert.throws(()=>f.call({...save,token:b.token,clientId:bClient,mutationId:crypto.randomUUID()}),/revision_conflict/);
+  f.call({...save,token:b.token,clientId:bClient,revision:1,sequence:1,mutationId:crypto.randomUUID(),selection:{items:[]}});
   assert.equal(f.call({action:'active',token:a.token}).selection.items.length,0);
   assert.equal([...f.rows.keys()].filter(k=>k.startsWith('latest:')).length,1);
 });
 test('account identity comes only from the verified session; PDF profile requires explicit action',()=>{
   const f=fixture(),a=f.login('a@example.invalid'),b=f.login('b@example.invalid');
-  f.call({action:'save',token:a.token,email:b.email,owner:b.email,revision:0,mutationId:crypto.randomUUID(),selection});
+  f.call({action:'save',token:a.token,email:b.email,owner:b.email,revision:0,mutationId:crypto.randomUUID(),clientId:crypto.randomUUID(),sequence:1,selection});
   assert.equal(f.call({action:'active',token:b.token}).selection,null);
   assert.throws(()=>f.call({action:'exportProfile',token:b.token,email:a.email}),/explicit_download_required/);
   const own=f.call({action:'exportProfile',token:b.token,email:a.email,explicitDownload:true});

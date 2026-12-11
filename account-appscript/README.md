@@ -1,67 +1,63 @@
-# Innova — acceso verificado por Apps Script (borrador aislado)
+# Innova — acceso por Apps Script: borrador y evidencia
 
-Proyecto creado el 11-12-2026 en Edge con `instagraminnova2025@gmail.com`:
+Estado comprobado el 11-12-2026. El acceso nuevo **no está publicado ni activado**.
+No se han importado, modificado ni eliminado perfiles, pedidos, selecciones o documentos existentes. El acceso antiguo sigue deshabilitado.
+
+## Google: configurado y probado
+
+Proyecto de la cuenta autorizada `instagraminnova2025@gmail.com`:
 https://script.google.com/u/4/home/projects/1GBtK8Pp5glGYmdt6wfjwTbOBpzZuf-LkficSvTjhskA7ms0UprECfGiX/edit
 
-`AccessCore.js` y `GoogleAdapter.gs` son un nuevo servicio. No importan perfiles,
-sesiones, documentos ni selecciones del acceso antiguo. La web pública continúa
-con ese acceso deshabilitado. No se han enviado correos ni creado almacenamiento
-de clientes para este borrador.
+El titular completó la autorización. La inicialización terminó a las 17:05, creando un libro nuevo privado y manteniendo `ACCESS_ENABLED=false`.
+Después se creó otro libro exclusivo de QA, con secreto independiente y modo `capture`: admite solo identidades `.invalid` y captura los envíos en memoria. No se consultaron datos reales ni se envió ningún correo.
 
-El núcleo y el adaptador se guardaron juntos en `Código.gs`; Google mostró
-«Guardado en Drive» y reconoció `doGet`, `doPost` e
-`initializePrivateStorage`. Al pulsar ejecutar y «Revisar permisos», Google
-mostró «Demuestra que eres tú» para la cuenta indicada e informó de que el
-teléfono de recuperación cambió recientemente. No se solicitó ni introdujo un
-código, no se concedieron permisos, no se creó el libro y no se desplegó el
-servicio. La pestaña de verificación quedó abierta en Edge para el titular.
+Despliegue restringido **Solo yo**, versión 1 (17:16):
+https://script.google.com/macros/s/AKfycbw1bI7QoUlO2d6kz-c4w6l6dRjVv7I6HNak7zv_eRRciUXNpvv6xbkXpC6zu4IFa-ll/exec
 
-## Comprobación reproducible
+La comprobación capturada terminó correctamente a las 17:17 dentro de Google: almacenamiento real de QA, código, enlace de un solo uso, última selección, rechazo de token falso, datos propios para PDF y revocación. Ningún correo enviado.
+El borrador final guardado en el editor oculta las funciones administrativas con sufijo `_`. El despliegue v1 restringido conserva sus nombres de preparación originales; **no cambiar esa versión a pública**.
 
-`node --test account-appscript/access.test.cjs`
+## Pruebas locales
 
-Los datos son ficticios (`example.invalid`). Se capturan los envíos en memoria.
-Se comprueban enlace/código alternativos de un solo uso, 10 minutos de caducidad,
-5 intentos, limitación de solicitudes, revocación y caducidad de sesiones,
-aislamiento entre dos cuentas, dos dispositivos, una única selección y conflictos
-de revisión. El perfil completo solo se devuelve por `exportProfile` con descarga
-explícita. `active` devuelve correo, estado y selección sin datos del registro.
+`node --test account-appscript/access.test.cjs verified-access/sync.test.cjs`
 
-## Pendiente antes de habilitar o publicar
+16 pruebas pasan: correo sin verificar no recupera datos; código/enlace de un solo uso, 10 minutos, 5 intentos, límites; aislamiento entre cuentas; sesión revocada/caducada; una selección; dos dispositivos; cambios simultáneos; red caída; repetición de escritura y recarga tras respuesta perdida sin duplicar cantidades. Las fotos y referencias de las variantes se conservan al sincronizar.
 
-1. Revisión y autorización de Google para enviar correo con MailApp y utilizar
-   una hoja privada nueva con SpreadsheetApp. No se requiere leer Gmail.
-2. Ejecutar `initializePrivateStorage` una vez. Se crea exclusivamente un libro
-   nuevo y no se cambia ningún documento existente. El acceso sigue cerrado.
-3. Provisionar `AUTH_SECRET`: 32 bytes de generador criptográfico seguro,
-   expresados en 64 caracteres hexadecimales, en propiedades del script.
-   No incluirlo en código, repositorio, URL, correo ni capturas.
-4. Construir y comprobar la página `/access/`, el transporte de la web a Apps
-   Script y el cliente de sincronización automática. `LOGIN_RETURN_URL` solo
-   admite `https://innova-boutique.com/access/`; esa página aún no existe.
-   El enlace lleva el secreto en el fragmento y requiere confirmación explícita
-   antes de verificar; una apertura automática por un escáner no debe consumirlo.
-5. Interfaz ES/EN/FR: registro y verificación; tras entrar, solo estado, correo
-   propio y cerrar sesión. Una sola selección, sincronización automática con
-   revisiones e identificador de mutación; sin historial ni controles manuales.
-   Conservar cambios locales ante red caída o conflicto y resolverlo sin pérdida
-   silenciosa antes de reintentar. No marcar el servicio listo antes de esto.
-6. Despliegue de prueba restringido, prueba Google real con envío capturado y
-   dos dispositivos ficticios. La prueba local no demuestra permisos, envío,
-   transporte entre orígenes, cuotas ni sincronización en navegadores reales.
-7. Solicitar confirmación en el momento de conceder permisos o exponer el servicio
-   público. Solo después de comprobar el flujo completo se puede configurar
-   `ACCESS_ENABLED=true` y conectar el portal en un despliegue revisado.
+El navegador local se probó con el mismo núcleo y un transporte simulado local, identidades ficticias y envíos capturados. Esto no demuestra conectividad entre el navegador y la webapp de Google. Se verificaron registro, código, recuperación, estado/correo/cierre de sesión, ES/EN/FR y botón junto a selección. A 390×844 no hubo desplazamiento horizontal; escritorio se comprobó a 1440×900. La prueba de posición corresponde al portal; falta comprobar todas las barras de las marcas.
 
-Las tablas nuevas almacenan perfil, última selección, sesiones y desafíos de
-autenticación; no hay historial de selecciones ni PDFs almacenados. Los desafíos
-y sesiones caducados necesitan mantenimiento de retención antes del lanzamiento.
-La cuenta Gmail personal tiene una cuota publicada de 100 destinatarios diarios;
-el servicio reserva margen con un máximo propio de 80 solicitudes diarias y
-consulta la cuota restante de MailApp. El límite es global, no por cliente.
+PDF real generado por el botón con datos ficticios propios, LORD-GR y ANTIBES 4083-6130. Se exportó, abrió y renderizó; las dos fotos y referencias aparecen completas, con los datos propios ficticios (una página, siete imágenes). Los campos completos se solicitan solo al pulsar descargar y no se guardan en HTML público ni en la selección sincronizada.
+
+Artefacto final de QA, solo datos ficticios:
+`C:\Users\moiss\AppData\Local\Temp\browser-use\exports\8c8e5b10-f352-45b2-be33-aaeab91df5a4.pdf`
+
+## Bloqueo y pasos anteriores al lanzamiento
+
+El editor funciona, pero los enlaces oficiales de la webapp privada y de prueba en Edge muestran «No se pudo abrir el archivo en este momento». No hubo un rechazo de permisos nuevo. Hay varias cuentas abiertas. La documentación de Google identifica problemas con varias sesiones; la causa concreta aún requiere comprobar el enlace en una sesión de Edge con solo la cuenta autorizada.
+
+No se cambió la publicación a pública para sortear este fallo ni se tocaron sesiones/recuperación del navegador. Se necesita esa sesión legítima para cerrar la prueba de transporte real, confirmar el origen/jerarquía del iframe de Google y comprobar dos navegadores/dispositivos reales. No dar esa prueba por aprobada usando el transporte simulado.
+
+Antes de producción también falta:
+
+- Comprobar la barra de cuenta en todas las marcas.
+- Desplegar la versión final con funciones administrativas privadas.
+- Configurar un secreto de producción distinto, URL de retorno `/access/`, modo live y endpoint estable; no usar secretos de QA.
+- Comprobar enlace explícito y entrega real al remitente autorizado si el titular autoriza esa prueba; no enviar pruebas a terceros.
+- Resolver retención de desafíos/sesiones caducados y medir cuotas/rendimiento de Sheets. No borrar registros existentes.
+- Confirmar en el momento la exposición pública de la nueva API; publicar el portal solo tras validar el flujo completo.
+
+`verified-access/config.js` queda desactivado y sin endpoint. Ni el prototipo local, ni los archivos `_qa-*`, ni los PDFs ficticios se incluyeron en main ni en un despliegue público. Los archivos `_qa-*` son material local sin seguimiento.
+
+## Diseño
+
+Sesiones de 30 días revocables por dispositivo. Hashes HMAC y secreto privado; ningún token en logs, repositorio o URL de la API. El enlace usa un fragmento, que `/access/` retira antes de cargar recursos, y requiere confirmación explícita. Una sola selección con revisiones y recibos de escritura por dispositivo, sin historial visible ni botones de guardado/sincronización. La recuperación local conserva selecciones anteriores al cambiar de cuenta; no se suben borradores de otra identidad.
+
+No se usa GmailApp ni se lee Gmail. Gmail personal publica una cuota de 100 destinatarios diarios; el servicio limita a 80 solicitudes globales/día y consulta la cuota restante. Requiere dimensionamiento antes de producción.
 
 Referencias oficiales:
-- https://developers.google.com/apps-script/guides/web
+
+- https://developers.google.com/apps-script/guides/support/troubleshooting
+- https://developers.google.com/apps-script/guides/html/communication
+- https://developers.google.com/apps-script/reference/utilities/utilities
+- https://docs.oracle.com/javase/8/docs/api/java/util/UUID.html#randomUUID--
 - https://developers.google.com/apps-script/reference/mail/mail-app
 - https://developers.google.com/apps-script/guides/services/quotas
-- https://developers.google.com/apps-script/guides/support/troubleshooting
