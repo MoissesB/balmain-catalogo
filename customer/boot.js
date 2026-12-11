@@ -41,7 +41,7 @@
     window.dispatchEvent(new Event("innova-customer:ready"));
     // Independent verified access; legacy email-only account code stays disabled.
     const verified=document.createElement('script');
-    verified.src=new URL('../verified-access/boot.js?v=20261211-verified1',scriptUrl).href;
+    verified.src=new URL('../verified-access/boot.js?v=20261212-verified3',scriptUrl).href;
     document.head.append(verified);
   }).catch(error => console.warn("Innova keeps account access disabled; local selection is unavailable.", error));
 })();

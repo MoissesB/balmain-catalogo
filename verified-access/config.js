@@ -1,2 +1,2 @@
-// Activate only after a reviewed production deployment. No credentials in this file.
-window.INNOVA_VERIFIED_CONFIG=window.INNOVA_VERIFIED_CONFIG||{enabled:false,endpoint:''};
+// Enable only with the verified production endpoint after deployment approval.
+window.INNOVA_VERIFIED_CONFIG={enabled:false,endpoint:''};

@@ -1,6 +1,6 @@
 # Innova — acceso por Apps Script: borrador y evidencia
 
-Estado comprobado el 11-12-2026. El acceso nuevo **no está publicado ni activado**.
+Estado comprobado el 12-12-2026. El acceso nuevo **no está publicado ni activado**.
 No se han importado, modificado ni eliminado perfiles, pedidos, selecciones o documentos existentes. El acceso antiguo sigue deshabilitado.
 
 ## Google: configurado y probado
@@ -19,9 +19,9 @@ El borrador final guardado en el editor oculta las funciones administrativas con
 
 ## Pruebas locales
 
-`node --test account-appscript/access.test.cjs verified-access/sync.test.cjs`
+`node --test account-appscript/access.test.cjs verified-access/sync.test.cjs verified-access/transport.test.cjs`
 
-16 pruebas pasan: correo sin verificar no recupera datos; código/enlace de un solo uso, 10 minutos, 5 intentos, límites; aislamiento entre cuentas; sesión revocada/caducada; una selección; dos dispositivos; cambios simultáneos; red caída; repetición de escritura y recarga tras respuesta perdida sin duplicar cantidades. Las fotos y referencias de las variantes se conservan al sincronizar.
+19 pruebas pasan: correo sin verificar no recupera datos; código/enlace de un solo uso, 10 minutos, 5 intentos, límites; aislamiento entre cuentas; sesión revocada/caducada; una selección; dos dispositivos; cambios simultáneos; red caída; repetición de escritura y recarga tras respuesta perdida sin duplicar cantidades. Las fotos y referencias de las variantes se conservan al sincronizar.
 
 El navegador local se probó con el mismo núcleo y un transporte simulado local, identidades ficticias y envíos capturados. Esto no demuestra conectividad entre el navegador y la webapp de Google. Se verificaron registro, código, recuperación, estado/correo/cierre de sesión, ES/EN/FR y botón junto a selección. A 390×844 no hubo desplazamiento horizontal; escritorio se comprobó a 1440×900. La prueba de posición corresponde al portal; falta comprobar todas las barras de las marcas.
 
@@ -30,22 +30,26 @@ PDF real generado por el botón con datos ficticios propios, LORD-GR y ANTIBES 4
 Artefacto final de QA, solo datos ficticios:
 `C:\Users\moiss\AppData\Local\Temp\browser-use\exports\8c8e5b10-f352-45b2-be33-aaeab91df5a4.pdf`
 
-## Bloqueo y pasos anteriores al lanzamiento
+## Conexión real y candidato final (12-12-2026)
 
-El editor funciona, pero los enlaces oficiales de la webapp privada y de prueba en Edge muestran «No se pudo abrir el archivo en este momento». No hubo un rechazo de permisos nuevo. Hay varias cuentas abiertas. La documentación de Google identifica problemas con varias sesiones; la causa concreta aún requiere comprobar el enlace en una sesión de Edge con solo la cuenta autorizada.
+Se creó una versión **2**, independiente e inmutable, de QA: build `capture`, solo identidades `.invalid`, secreto y libro de prueba separados, correos capturados. Sus funciones administrativas llevan sufijo `_` y no se exponen a `google.script.run`. No convertir este despliegue en producción.
 
-No se cambió la publicación a pública para sortear este fallo ni se tocaron sesiones/recuperación del navegador. Se necesita esa sesión legítima para cerrar la prueba de transporte real, confirmar el origen/jerarquía del iframe de Google y comprobar dos navegadores/dispositivos reales. No dar esa prueba por aprobada usando el transporte simulado.
+La navegación directa de Edge con varias cuentas sigue redirigiendo al índice `/u/4/` y mostrando el error de Drive. Se comprobó que la API pública responde correctamente sin cookies. El transporte final usa POST simple `text/plain`, CORS de ContentService, `credentials:omit`, sin referrer y con tiempo máximo; la autenticación de Innova usa únicamente el token de su propia sesión verificada. No se cerraron cuentas de Google ni se modificaron sus sesiones.
 
-Antes de producción también falta:
+La prueba completa desde Edge contra Google real terminó PASS: solicitud con envío capturado, código, rechazo del enlace consumido, segunda sesión mediante enlace, última selección compartida, perfil ficticio propio en descarga explícita y revocación. Ningún correo real enviado. Se verificó además el formulario real de registro y su ventanita final con solo estado, correo propio y cierre de sesión.
 
-- Comprobar la barra de cuenta en todas las marcas.
-- Desplegar la versión final con funciones administrativas privadas.
-- Configurar un secreto de producción distinto, URL de retorno `/access/`, modo live y endpoint estable; no usar secretos de QA.
-- Comprobar enlace explícito y entrega real al remitente autorizado si el titular autoriza esa prueba; no enviar pruebas a terceros.
-- Resolver retención de desafíos/sesiones caducados y medir cuotas/rendimiento de Sheets. No borrar registros existentes.
-- Confirmar en el momento la exposición pública de la nueva API; publicar el portal solo tras validar el flujo completo.
+Se comprobó la colocación de cuenta junto a selección, sin duplicados, en las cinco marcas: escritorio y móvil de 320px sin desbordamiento de la barra. El icono en móvil conserva el nombre accesible. Se corrigió antes de publicar un bucle del observador visual. No se modificaron los logos ni su navegación. Las pruebas corresponden al checkout local con API Google QA; no demuestran publicación de producción.
 
-`verified-access/config.js` queda desactivado y sin endpoint. Ni el prototipo local, ni los archivos `_qa-*`, ni los PDFs ficticios se incluyeron en main ni en un despliegue público. Los archivos `_qa-*` son material local sin seguimiento.
+El código candidato de producción quedó guardado en el editor, build `live`, con activación global todavía **false**. Configuración de frontend **disabled**, sin endpoint. La activación, el secreto de producción, un despliegue live separado, la conexión del portal y una única prueba al titular quedan pendientes de la confirmación exigida por el navegador al crear acceso público a cuentas. No se utilizará el endpoint de QA en el portal.
+
+Pendiente de lanzamiento:
+
+- Activar un despliegue live separado con secreto independiente y retorno `https://innova-boutique.com/access/`.
+- Comprobar envío real únicamente a la cuenta titular si se confirma; ningún correo a terceros ni credenciales de clientes.
+- Publicar los archivos verificados por el flujo existente de main/Pages y comprobar assets y API públicos.
+- La capacidad de Gmail personal y Sheets necesita dimensionamiento si crece el uso: límite configurado de 80 solicitudes de correo globales/día. No se han borrado registros para resolver retención.
+
+Los archivos `_qa-*` y los PDFs ficticios siguen excluidos de los commits y de la publicación. No se importaron ni borraron registros o selecciones antiguos.
 
 ## Diseño
 

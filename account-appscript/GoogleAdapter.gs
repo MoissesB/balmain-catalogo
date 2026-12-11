@@ -1,17 +1,8 @@
-/* DRAFT: disabled until explicitly configured. No reference to legacy customers. */
-function doGet(event) {
-  var origin=String(event && event.parameter.origin || '');
-  var channel=String(event && event.parameter.channel || '');
-  var capture=PropertiesService.getScriptProperties().getProperty('ACCESS_MODE')==='capture';
-  var allowed=origin==='https://innova-boutique.com'||capture&&origin==='http://127.0.0.1:8898';
-  if(!allowed||!/^[a-f0-9]{64}$/.test(channel))return ContentService.createTextOutput('Innova verified access');
-  var html='<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Innova access bridge</title><script>'+
-    'const origin='+JSON.stringify(origin)+',channel='+JSON.stringify(channel)+';'+
-    'addEventListener("message",e=>{if(e.origin!==origin||e.source!==top||e.data?.channel!==channel||e.data?.type!=="innova-auth:request")return;'+
-    'const id=e.data.id;google.script.run.withSuccessHandler(result=>top.postMessage({type:"innova-auth:response",channel,id,result},origin))'+
-    '.withFailureHandler(()=>top.postMessage({type:"innova-auth:response",channel,id,result:{ok:false,error:"unavailable"}},origin)).verifiedRequest(e.data.input);});'+
-    'top.postMessage({type:"innova-auth:ready",channel},origin);</script>';
-  return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+/* Each deployed version is pinned to one environment. Old QA deployments never become live. */
+var INNOVA_ACCESS_BUILD='live';
+function doGet() {
+  var live=INNOVA_ACCESS_BUILD==='live';
+  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(event) {
@@ -42,8 +33,8 @@ function verifiedRequest(input) {
 
 function innovaEnvironment_() {
   var props = PropertiesService.getScriptProperties();
-  var capture=props.getProperty('ACCESS_MODE')==='capture';
-  if (!capture && props.getProperty('ACCESS_ENABLED') !== 'true') throw new Error('access_disabled');
+  var capture=INNOVA_ACCESS_BUILD==='capture';
+  if (!capture && (INNOVA_ACCESS_BUILD!=='live'||props.getProperty('ACCESS_ENABLED') !== 'true')) throw new Error('access_disabled');
   var secret = props.getProperty(capture?'QA_SECRET':'AUTH_SECRET');
   var storage = props.getProperty(capture?'QA_STORAGE_ID':'PRIVATE_STORAGE_ID');
   // Provision AUTH_SECRET from 32 bytes of a cryptographically secure generator.
@@ -81,7 +72,7 @@ function innovaEnvironment_() {
       if(capture){outbox.push(message);return;}
       var base=props.getProperty('LOGIN_RETURN_URL');
       if(base!=='https://innova-boutique.com/access/')throw new Error('setup_required');
-      var link=base+'#challenge='+message.challenge+'&token='+message.linkToken;
+      var link=base+'?lang='+message.lang+'#challenge='+message.challenge+'&token='+message.linkToken;
       var texts={
         es:['Tu acceso a Innova Boutique','Tu código es: ','También puedes abrir este enlace y confirmar el acceso: ','Caduca en 10 minutos y solo se puede usar una vez. Si no lo has solicitado, ignora este correo.'],
         en:['Your Innova Boutique sign-in','Your code is: ','Or open this link and confirm sign-in: ','Expires in 10 minutes and can be used once. If you did not request it, ignore this email.'],
@@ -113,7 +104,7 @@ function innovaNewSecret_(){
 }
 
 function runCapturedAccessChecks_(){
-  if(PropertiesService.getScriptProperties().getProperty('ACCESS_MODE')!=='capture')throw new Error('Capture mode required');
+  if(INNOVA_ACCESS_BUILD!=='capture')throw new Error('Capture mode required');
   function call(input){var r=verifiedRequest(input);if(!r.ok)throw new Error(r.error);return r.result;}
   var email='qa-'+Utilities.getUuid()+'@example.invalid';
   var registration={name:'QA ficticia',company:'Empresa QA',optical:'Óptica QA',phone:'+34 000 000 000',city:'Ciudad QA',country:'País QA'};
@@ -128,6 +119,15 @@ function runCapturedAccessChecks_(){
   call({action:'logout',token:a.token});
   if(verifiedRequest({action:'active',token:a.token}).ok)throw new Error('Revoked session accepted');
   console.log('PASS: Google private storage, captured email, code verification, single-use link, latest selection, forged token rejection, own PDF profile, logout. No email sent.');
+}
+
+// Editor-only setup; does not activate or expose production access.
+function prepareProductionAccess_(){
+  var p=PropertiesService.getScriptProperties();
+  if(!p.getProperty('PRIVATE_STORAGE_ID'))throw new Error('Private storage required');
+  if(!p.getProperty('AUTH_SECRET'))p.setProperty('AUTH_SECRET',innovaNewSecret_());
+  p.setProperty('LOGIN_RETURN_URL','https://innova-boutique.com/access/');
+  console.log('Production settings prepared; no secrets returned; activation is separate.');
 }
 
 // Run only after Google authorization is approved. Creates new, private storage.

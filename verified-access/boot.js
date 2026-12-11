@@ -3,15 +3,16 @@
   if(window.INNOVA_VERIFIED_ACCESS)return;
   const script=document.currentScript,base=new URL('./',script.src);
   // The embedded selection panel delegates to its same-origin first-party parent.
-  if(parent!==window){try{if(parent.location.origin===location.origin&&parent.INNOVA_VERIFIED_ACCESS){
-    window.INNOVA_VERIFIED_ACCESS=parent.INNOVA_VERIFIED_ACCESS;
+  if(parent!==window){try{if(parent.location.origin===location.origin){
+    function delegate(){if(!parent.INNOVA_VERIFIED_ACCESS)return;window.INNOVA_VERIFIED_ACCESS=parent.INNOVA_VERIFIED_ACCESS;dispatchEvent(new Event('innova-verified:changed'));}
+    delegate();parent.addEventListener('innova-verified:ready',delegate,{once:true});
     addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='innova-verified:changed')dispatchEvent(new Event('innova-verified:changed'));});
-    dispatchEvent(new Event('innova-verified:changed'));return;
+    return;
   }}catch{}return;}
-  async function load(path){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path,base);s.onload=resolve;s.onerror=reject;document.head.append(s);});}
+  async function load(path){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path+'?v=20261212-verified3',base);s.onload=resolve;s.onerror=reject;document.head.append(s);});}
   if(!window.INNOVA_VERIFIED_CONFIG)await load('config.js');
   const config=window.INNOVA_VERIFIED_CONFIG;if(!config.enabled||!config.endpoint)return;
-  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('ui.css',base);document.head.append(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('ui.css?v=20261212-verified3',base);document.head.append(css);
   await load('transport.js');await load('sync-core.js');
   if(!window.INNOVA_ORDER_STORE)await load('../order-store.js');
   const SESSION='innova-verified-session-v1',OWNER='innova-verified-owner-v1';
@@ -63,13 +64,14 @@
   }
   const api=window.INNOVA_VERIFIED_ACCESS={identity:()=>sync.identity(),open:()=>{render();if(!dialog.open)dialog.showModal();},
     async ownPdfClient(){const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');const result=await call({action:'exportProfile',token:s.token,explicitDownload:true});if(sync.identity()!==s)throw new Error('account_changed');return result.client;}};
+  dispatchEvent(new Event('innova-verified:ready'));dispatchEvent(new Event('innova-verified:changed'));
   let entry;
   function mount(){
     if(page)return;
     const selection=document.querySelector('.brand-catalog-dock__order,[data-balmain-global-order],.floating-order');
     if(!selection)return;
-    if(!entry){entry=el('button',t('account'),{type:'button',class:'verified-entry'});entry.onclick=api.open;}
-    if(entry.textContent!==t('account'))entry.textContent=t('account');
+    if(!entry){entry=el('button',null,{type:'button',class:'verified-entry'});entry.append(el('span','♙',{'aria-hidden':'true',class:'verified-entry-icon'}),el('span',t('account'),{class:'verified-entry-label'}));entry.onclick=api.open;}
+    if(entry.getAttribute('aria-label')!==t('account'))entry.setAttribute('aria-label',t('account'));const label=entry.querySelector('.verified-entry-label');if(label.textContent!==t('account'))label.textContent=t('account');
     if(!entry.isConnected){let group=selection.closest('.verified-actions');if(!group){group=el('div',null,{class:'verified-actions'});selection.before(group);group.append(selection);}group.append(entry);}
   }
   mount();const observer=new MutationObserver(mount);observer.observe(document.body,{childList:true,subtree:true});

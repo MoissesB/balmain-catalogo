@@ -578,8 +578,9 @@
     if (brandsLabel) brandsLabel.textContent = completedBrands === 1 ? "marca incluida" : "marcas incluidas";
     const progress = orderMinimumStatus();
     const verifiedIdentity=window.INNOVA_VERIFIED_ACCESS?.identity();
-    const clientErrors = verifiedIdentity ? (verifiedIdentity.registrationRequired ? {name:'Completa el registro de Mi cuenta.'} : {}) : clientValidationErrors();
-    document.querySelector('.order-client')?.toggleAttribute('hidden',Boolean(verifiedIdentity));
+    const verifiedRequired=Boolean(window.INNOVA_VERIFIED_CONFIG?.enabled);
+    const clientErrors = verifiedIdentity ? (verifiedIdentity.registrationRequired ? {name:'Completa el registro de Mi cuenta.'} : {}) : verifiedRequired ? {name:'Inicia sesión en Mi cuenta para descargar tu PDF.'} : clientValidationErrors();
+    document.querySelector('.order-client')?.toggleAttribute('hidden',verifiedRequired||Boolean(verifiedIdentity));
     const ready = order.items.length > 0 && progress.complete && Object.keys(clientErrors).length === 0;
     document.querySelector("[data-order-pdf]")?.toggleAttribute(
       "disabled",
@@ -813,6 +814,7 @@
       return;
     }
     const verifiedIdentity=window.INNOVA_VERIFIED_ACCESS?.identity();
+    if(window.INNOVA_VERIFIED_CONFIG?.enabled&&!verifiedIdentity){status.textContent='Inicia sesión en Mi cuenta para descargar tu PDF.';window.INNOVA_VERIFIED_ACCESS?.open();return;}
     if (verifiedIdentity?.registrationRequired || (!verifiedIdentity && !validateClient())) {
       status.textContent = `No se puede descargar todavía. Revisa: ${clientIssueSummary(clientValidationErrors())}.`;
       return;

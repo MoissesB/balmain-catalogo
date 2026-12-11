@@ -6,6 +6,8 @@
     : "es");
 
   const en = {
+    "Inicia sesión en Mi cuenta para descargar tu PDF.": "Sign in to My account to download your PDF.",
+    "Completa el registro de Mi cuenta.": "Complete your My account registration.",
     "Innova Boutique, inicio": "Innova Boutique home",
     "Campaña Akoni Eyewear": "Akoni Eyewear campaign",
     "Campaña Silhouette Iconic Shades 4093": "Silhouette Iconic Shades 4093 campaign",
@@ -236,6 +238,8 @@
   };
 
   const fr = {
+    "Inicia sesión en Mi cuenta para descargar tu PDF.": "Connectez-vous à Mon compte pour télécharger votre PDF.",
+    "Completa el registro de Mi cuenta.": "Terminez votre inscription dans Mon compte.",
     "Innova Boutique, inicio": "Accueil Innova Boutique",
     "Campaña Akoni Eyewear": "Campagne Akoni Eyewear",
     "Campaña Silhouette Iconic Shades 4093": "Campagne Silhouette Iconic Shades 4093",

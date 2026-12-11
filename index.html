@@ -2,6 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8">
+    <script src="verified-access/config.js?v=20261212-verified3"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Innova Boutique reúne Akoni, Silhouette, Balmain Eyewear, JISCO y Alfred Kerbs en una selección de óptica de lujo.">
     <link rel="icon" type="image/png" href="assets/innova-logo.png">
@@ -552,7 +553,7 @@
         }
         for (const [path, ready] of steps) {
           if (ready?.()) continue;
-          const file = `${path}?v=${path === "app.js" ? "20261210-pdf-images1" : path === "customer/boot.js" ? "20261210-account-disabled1" : version}`;
+          const file = `${path}?v=${(path === "app.js" || path === "i18n.js") ? "20261212-verified3" : path === "customer/boot.js" ? "20261212-verified3" : version}`;
           const recovered = await load(file)
             || await load(`${file}&retry=${Date.now()}`)
             || await load(`${alternate}${file}`);
