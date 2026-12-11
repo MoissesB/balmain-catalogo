@@ -65,3 +65,11 @@ Referencias oficiales:
 - https://docs.oracle.com/javase/8/docs/api/java/util/UUID.html#randomUUID--
 - https://developers.google.com/apps-script/reference/mail/mail-app
 - https://developers.google.com/apps-script/guides/services/quotas
+## Activación autorizada (12-12-2026)
+
+El titular confirmó activar API pública, conectar y publicar el portal y enviar una única prueba a su propia cuenta. Backend desplegado desde Edge, versión 3, build live, con secreto independiente en propiedades privadas y almacenamiento de producción nuevo. Las funciones administrativas no forman parte del API público. Las versiones QA están fijadas a capture y no cambian de entorno al activar producción.
+
+Endpoint de producción:
+https://script.google.com/macros/s/AKfycby35lyX_J46eVsESorraFqFBWEwPDGAN4WR88w6aBXzmKI3DvskHyjaS7KLDWU_EcmJ/exec
+
+El GET de estado confirma live/enabled; una sesión sintética es rechazada. Frontend conectado a este endpoint. Publicación Pages y envío/recepción del correo: comprobar el resultado del despliegue y de la acción explícita en la web antes de darlos por completados.
