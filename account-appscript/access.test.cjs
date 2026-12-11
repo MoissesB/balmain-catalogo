@@ -1,111 +1,25 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
-const {create} = require('./AccessCore.js');
-
-const registration = {name:'Persona QA ficticia',company:'Empresa QA ficticia',optical:'Óptica QA ficticia',phone:'+34 000 000 000',city:'Ciudad QA',country:'País QA'};
-const selection = {client:{name:'MUST NOT BE SAVED'},items:[
-  {brand:'Alfred Kerbs',key:'AK-2-LORD-GR',sku:'AK-2-LORD-GR',name:'LORD',quantity:1,image:'https://alfred-kerbs-innova-eyewear.moisses.chatgpt.site/catalog/optical/lord/gr/frontal-AK-2-LORD_2_FRONT_GY.jpg'},
-  {brand:'Silhouette',key:'4083-6130',sku:'4083-6130',name:'ANTIBES',quantity:2,image:'https://thalia-innova.com/innova-silhouette-catalogo/catalog/silhouette/antibes-4083/4083-6130/frame-0000.jpg'}
-]};
-function fixture(){
-  let time=1800000000000;
-  const rows=new Map(),outbox=[];
-  const hash=s=>crypto.createHmac('sha256','isolated-fixture-key').update(s).digest('hex');
-  const clone=v=>v==null?null:JSON.parse(JSON.stringify(v));
-  const env={now:()=>time,hash,random:()=>crypto.randomBytes(32).toString('hex'),equal:(a,b)=>a.length===b.length&&crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b)),
-    lock:fn=>fn(),get:(table,key)=>clone(rows.get(table+':'+key)),put:(table,key,value)=>rows.set(table+':'+key,clone(value)),canSend:()=>true,send:mail=>outbox.push(mail)};
-  const api=create(env);
-  const call=input=>api.execute(input);
-  const request=(email='a@example.invalid',extra={})=>call({action:'request',email,registration,...extra});
-  const verify=(r,method='code')=>{let mail=outbox.find(m=>m.challenge===r.challenge);return call({action:'verify',challenge:r.challenge,[method]:mail[method]});};
-  const login=(email)=>verify(request(email));
-  return {call,request,verify,login,rows,outbox,env,advance:ms=>time+=ms};
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs'),vm=require('node:vm');
+const {create}=require('./AccessCore.js');
+const registration={name:'Persona QA ficticia',company:'Empresa QA ficticia',optical:'Optica QA',phone:'+34 000 000 000',city:'Ciudad QA',country:'Pais QA'};
+const password='QA fictitious password 2026!';
+const selection={client:{name:'MUST NOT BE SAVED'},items:[{brand:'Alfred Kerbs',key:'AK-2-LORD-GR',sku:'AK-2-LORD-GR',name:'LORD',quantity:1,image:'https://alfred-kerbs-innova-eyewear.moisses.chatgpt.site/catalog/optical/lord/gr/frontal-AK-2-LORD_2_FRONT_GY.jpg'},{brand:'Silhouette',key:'4083-6130',sku:'4083-6130',name:'ANTIBES',quantity:2,image:'https://thalia-innova.com/innova-silhouette-catalogo/catalog/silhouette/antibes-4083/4083-6130/frame-0000.jpg'}]};
+function fixture(){let time=1800000000000;const rows=new Map(),outbox=[];const clone=v=>v==null?null:JSON.parse(JSON.stringify(v));const hash=s=>crypto.createHmac('sha256','isolated-fixture-key').update(s).digest('hex');
+ const env={now:()=>time,hash,random:()=>crypto.randomBytes(32).toString('hex'),equal:(a,b)=>a.length===b.length&&crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b)),passwordHash:(p,s)=>hash(s+':'+p),lock:fn=>fn(),get:(t,k)=>clone(rows.get(t+':'+k)),put:(t,k,v)=>rows.set(t+':'+k,clone(v)),canSend:()=>true,send:m=>outbox.push(m)};
+ const api=create(env),call=i=>api.execute(i),signup=(email='a@example.invalid')=>call({action:'signup',email,password,client:registration}),login=(email='a@example.invalid',p=password)=>call({action:'login',email,password:p});
+ return {call,signup,login,rows,outbox,env,hash,advance:n=>time+=n,reset:()=>{const m=outbox.at(-1);return call({action:'reset',challenge:m.challenge,linkToken:m.linkToken,password:'A different fictitious password 2026!'});}};
 }
-test('email alone yields no profile, session or customer data; captured mail contains link and code',()=>{
-  const f=fixture(),r=f.request();
-  assert.deepEqual(Object.keys(r).sort(),['challenge','expiresIn','sent']);
-  assert.equal([...f.rows.keys()].some(k=>k.startsWith('profiles:')||k.startsWith('sessions:')),false);
-  assert.equal(f.outbox.length,1);
-  assert.equal(f.outbox[0].to,'a@example.invalid');
-  assert.match(f.outbox[0].code,/^\d{8}$/);
-  assert.match(f.outbox[0].linkToken,/^[a-f0-9]{64}$/);
-  assert.throws(()=>f.call({action:'active',email:'a@example.invalid'}),/not_signed_in/);
-});
-test('code and link are alternatives; consuming either invalidates both',()=>{
-  for(const method of ['code','linkToken']){
-    const f=fixture(),r=f.request(),s=f.verify(r,method);
-    assert.equal(s.email,'a@example.invalid');
-    assert.throws(()=>f.verify(r,method==='code'?'linkToken':'code'),/invalid_or_expired/);
-    assert.equal(JSON.stringify([...f.rows.values()]).includes(s.token),false);
-    assert.equal(JSON.stringify([...f.rows.values()]).includes(f.outbox[0].linkToken),false);
-    assert.equal(JSON.stringify([...f.rows.values()]).includes('"'+f.outbox[0].code+'"'),false);
-  }
-});
-test('expiry and five failed attempts reject valid credentials afterward',()=>{
-  let f=fixture(),r=f.request();f.advance(600001);
-  assert.throws(()=>f.verify(r),/invalid_or_expired/);
-  f=fixture();r=f.request();
-  for(let i=0;i<5;i++)assert.throws(()=>f.call({action:'verify',challenge:r.challenge,code:'bad'}),/invalid_or_expired/);
-  assert.throws(()=>f.verify(r),/invalid_or_expired/);
-});
-test('resending invalidates previous credentials and throttles per address',()=>{
-  const f=fixture(),old=f.request();
-  assert.throws(()=>f.request(),/try_later/);
-  f.advance(60001);const next=f.request();
-  assert.throws(()=>f.verify(old),/invalid_or_expired/);
-  f.verify(next);
-  for(let i=0;i<3;i++){f.advance(60001);f.request();}
-  f.advance(60001);assert.throws(()=>f.request(),/try_later/);
-});
-test('one latest selection syncs across two devices, with revision conflict and idempotent save',()=>{
-  const f=fixture(),a=f.login();f.advance(60001);const b=f.login();
-  const bClient=crypto.randomUUID();
-  let save={action:'save',token:a.token,revision:0,mutationId:crypto.randomUUID(),clientId:crypto.randomUUID(),sequence:1,selection};
-  assert.deepEqual(f.call(save),{saved:true,revision:1});
-  assert.deepEqual(f.call(save),{saved:true,revision:1});
-  const active=f.call({action:'active',token:b.token});
-  assert.equal(active.selection.items[0].sku,'AK-2-LORD-GR');
-  assert.equal(active.selection.items[1].sku,'4083-6130');
-  assert.equal(active.selection.items[0].image,selection.items[0].image);
-  assert.equal(active.selection.items[1].image,selection.items[1].image);
-  assert.equal(active.selection.client,undefined);
-  assert.equal(active.client,undefined);
-  assert.throws(()=>f.call({...save,token:b.token,clientId:bClient,mutationId:crypto.randomUUID()}),/revision_conflict/);
-  f.call({...save,token:b.token,clientId:bClient,revision:1,sequence:1,mutationId:crypto.randomUUID(),selection:{items:[]}});
-  assert.equal(f.call({action:'active',token:a.token}).selection.items.length,0);
-  assert.equal([...f.rows.keys()].filter(k=>k.startsWith('latest:')).length,1);
-});
-test('account identity comes only from the verified session; PDF profile requires explicit action',()=>{
-  const f=fixture(),a=f.login('a@example.invalid'),b=f.login('b@example.invalid');
-  f.call({action:'save',token:a.token,email:b.email,owner:b.email,revision:0,mutationId:crypto.randomUUID(),clientId:crypto.randomUUID(),sequence:1,selection});
-  assert.equal(f.call({action:'active',token:b.token}).selection,null);
-  assert.throws(()=>f.call({action:'exportProfile',token:b.token,email:a.email}),/explicit_download_required/);
-  const own=f.call({action:'exportProfile',token:b.token,email:a.email,explicitDownload:true});
-  assert.equal(own.client.email,'b@example.invalid');
-  assert.throws(()=>f.call({action:'active',token:'a'.repeat(64),email:a.email}),/not_signed_in/);
-});
-test('unverified registration never overwrites existing fields; logout revokes one device only',()=>{
-  const f=fixture(),a=f.login();f.advance(60001);
-  const b=f.verify(f.request('a@example.invalid',{registration:{...registration,name:'Attacker change'}}));
-  assert.equal(f.call({action:'exportProfile',token:b.token,explicitDownload:true}).client.name,registration.name);
-  f.call({action:'logout',token:a.token});
-  assert.throws(()=>f.call({action:'active',token:a.token}),/not_signed_in/);
-  assert.equal(f.call({action:'active',token:b.token}).signedIn,true);
-  f.advance(30*86400000+1);
-  assert.throws(()=>f.call({action:'active',token:b.token}),/not_signed_in/);
-});
-test('mail failure never creates a usable challenge or a session',()=>{
-  const f=fixture();f.env.send=()=>{throw new Error('test capture failure');};
-  assert.throws(()=>f.request(),/delivery_unavailable/);
-  const c=[...f.rows.entries()].find(([k])=>k.startsWith('challenges:'))[1];
-  assert.equal(c.used,true);
-  assert.equal([...f.rows.keys()].some(k=>k.startsWith('sessions:')),false);
-});
-test('draft Apps Script endpoint is closed by default, without touching mail or storage',()=>{
-  const fs=require('node:fs'),vm=require('node:vm');
-  const context={PropertiesService:{getScriptProperties:()=>({getProperty:()=>null})},ContentService:{MimeType:{JSON:'json'},createTextOutput:text=>({text,setMimeType(){return this;}})}};
-  vm.createContext(context);
-  vm.runInContext(fs.readFileSync(__dirname+'/AccessCore.js','utf8')+'\n'+fs.readFileSync(__dirname+'/GoogleAdapter.gs','utf8'),context);
-  assert.deepEqual(JSON.parse(context.doPost({postData:{contents:JSON.stringify({action:'request',email:'a@example.invalid'})}}).text),{ok:false,error:'access_disabled'});
-});
+test('signup stores all own registration fields and hashed credentials, never sends email',()=>{const f=fixture(),a=f.signup();assert.equal(a.email,'a@example.invalid');assert.equal(f.outbox.length,0);const stored=JSON.stringify([...f.rows.values()]);assert.equal(stored.includes(password),false);assert.equal(stored.includes(a.token),false);const c=f.call({action:'exportProfile',token:a.token,explicitDownload:true}).client;assert.deepEqual(c,{email:a.email,...registration,notes:''});});
+test('password is required; entering email alone and retired link-login actions yield no session',()=>{const f=fixture();f.signup();for(const action of ['request','verify'])assert.throws(()=>f.call({action,email:'a@example.invalid'}),/invalid_action/);assert.throws(()=>f.call({action:'login',email:'a@example.invalid'}),/invalid_credentials/);assert.throws(()=>f.call({action:'active',email:'a@example.invalid'}),/not_signed_in/);assert.equal(f.outbox.length,0);});
+test('successful password login sends no mail; incorrect password and unknown user share an error',()=>{const f=fixture();f.signup();assert.equal(f.login().email,'a@example.invalid');for(const email of ['a@example.invalid','unknown@example.invalid'])assert.throws(()=>f.login(email,'Wrong password'),/invalid_credentials/);assert.equal(f.outbox.length,0);});
+test('duplicate registration never overwrites an existing account or its fields',()=>{const f=fixture(),a=f.signup();assert.throws(()=>f.call({action:'signup',email:a.email,password:'Attacker different password',client:{...registration,name:'Must not change'}}),/registration_unavailable/);assert.equal(f.call({action:'exportProfile',token:a.token,explicitDownload:true}).client.name,registration.name);});
+test('existing verified email-only account cannot be claimed by signup; recovery preserves fields and latest selection',()=>{const f=fixture(),owner=f.hash('email:a@example.invalid');f.rows.set('profiles:'+owner,{email:'a@example.invalid',client:{email:'a@example.invalid',...registration},verifiedAt:1});f.rows.set('latest:'+owner,{selection,revision:7});assert.throws(()=>f.signup(),/registration_unavailable/);assert.throws(()=>f.login(),/invalid_credentials/);f.call({action:'forgot',email:'a@example.invalid'});f.reset();const a=f.login(undefined,'A different fictitious password 2026!');assert.equal(f.call({action:'active',token:a.token}).revision,7);assert.equal(f.call({action:'exportProfile',token:a.token,explicitDownload:true}).client.name,registration.name);});
+test('only forgot sends a reset link; unknown email gets the same generic response without a profile or mail',()=>{const f=fixture();f.signup();assert.deepEqual(f.call({action:'forgot',email:'a@example.invalid'}),{accepted:true});assert.equal(f.outbox.length,1);const mail=f.outbox[0];assert.equal(mail.purpose,'password-reset');assert.equal(mail.code,undefined);assert.match(mail.linkToken,/^[a-f0-9]{64}$/);assert.deepEqual(f.call({action:'forgot',email:'missing@example.invalid'}),{accepted:true});assert.equal(f.outbox.length,1);});
+test('reset link is single-use, changes password and revokes both existing sessions',()=>{const f=fixture(),a=f.signup(),b=f.login();f.call({action:'forgot',email:a.email});f.reset();assert.throws(()=>f.reset(),/invalid_or_expired/);assert.throws(()=>f.login(),/invalid_credentials/);assert.ok(f.login(undefined,'A different fictitious password 2026!').token);for(const token of [a.token,b.token])assert.throws(()=>f.call({action:'active',token}),/not_signed_in/);});
+test('old sign-in link cannot reset a password; expired and repeatedly forged reset links are rejected',()=>{let f=fixture();f.signup();f.rows.set('challenges:old',{used:false,expires:1900000000000,attempts:0,purpose:'login'});assert.throws(()=>f.call({action:'reset',challenge:'old',linkToken:'a'.repeat(64),password}),/invalid_or_expired/);f.call({action:'forgot',email:'a@example.invalid'});f.advance(600001);assert.throws(()=>f.reset(),/invalid_or_expired/);f=fixture();f.signup();f.call({action:'forgot',email:'a@example.invalid'});const m=f.outbox[0];for(let i=0;i<5;i++)assert.throws(()=>f.call({action:'reset',challenge:m.challenge,linkToken:'bad',password}),/invalid_or_expired/);assert.throws(()=>f.reset(),/invalid_or_expired/);});
+test('new recovery invalidates previous reset; recovery and password guesses are throttled',()=>{const f=fixture();f.signup();f.call({action:'forgot',email:'a@example.invalid'});const old=f.outbox[0];assert.throws(()=>f.call({action:'forgot',email:'a@example.invalid'}),/try_later/);f.advance(60001);f.call({action:'forgot',email:'a@example.invalid'});assert.throws(()=>f.call({action:'reset',challenge:old.challenge,linkToken:old.linkToken,password}),/invalid_or_expired/);for(let i=0;i<5;i++)assert.throws(()=>f.login(undefined,'wrong'),/invalid_credentials/);assert.throws(()=>f.login(),/try_later/);f.advance(900001);assert.ok(f.login().token);});
+test('recovery mail failure leaves an unusable reset and preserves the current password',()=>{const f=fixture();f.signup();f.env.send=()=>{throw Error('capture failure');};assert.throws(()=>f.call({action:'forgot',email:'a@example.invalid'}),/delivery_unavailable/);assert.ok(f.login().token);assert.ok([...f.rows.entries()].find(([k])=>k.startsWith('challenges:'))[1].used);});
+test('one latest selection syncs across password sessions; fake identity fields cannot access another account',()=>{const f=fixture(),a=f.signup(),b=f.login(),other=f.signup('other@example.invalid');const save={action:'save',token:a.token,revision:0,mutationId:crypto.randomUUID(),clientId:crypto.randomUUID(),sequence:1,selection};assert.equal(f.call(save).revision,1);assert.equal(f.call(save).revision,1);const active=f.call({action:'active',token:b.token,email:other.email});assert.equal(active.selection.items[0].sku,'AK-2-LORD-GR');assert.equal(active.selection.items[1].image,selection.items[1].image);assert.equal(active.selection.client,undefined);assert.equal(active.client,undefined);assert.equal(f.call({action:'active',token:other.token}).selection,null);assert.throws(()=>f.call({action:'exportProfile',token:other.token,email:a.email}),/explicit_download_required/);assert.equal(f.call({action:'exportProfile',token:other.token,email:a.email,explicitDownload:true}).client.email,other.email);});
+test('logout and expiration revoke sessions without deleting registration or selection',()=>{const f=fixture(),a=f.signup(),b=f.login();f.call({action:'logout',token:a.token});assert.throws(()=>f.call({action:'active',token:a.token}),/not_signed_in/);assert.equal(f.call({action:'active',token:b.token}).email,b.email);f.advance(30*86400000+1);assert.throws(()=>f.call({action:'active',token:b.token}),/not_signed_in/);assert.ok([...f.rows.keys()].some(k=>k.startsWith('profiles:')));});
+test('password policy accepts long passphrases including spaces and rejects missing or oversized passwords',()=>{const f=fixture();for(const password of ['short','x'.repeat(129),null])assert.throws(()=>f.call({action:'signup',email:crypto.randomUUID()+'@example.invalid',password,client:registration}),/invalid_password/);assert.ok(f.signup().token);});
+test('production adapter is closed without explicit activation even if QA properties exist',()=>{const c={PropertiesService:{getScriptProperties:()=>({getProperty:()=>null})},ContentService:{MimeType:{JSON:'json'},createTextOutput:text=>({text,setMimeType(){return this;}})}};vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/AccessCore.js','utf8')+'\n'+fs.readFileSync(__dirname+'/GoogleAdapter.gs','utf8'),c);assert.equal(JSON.parse(c.doPost({postData:{contents:JSON.stringify({action:'signup',email:'a@example.invalid'})}}).text).error,'access_disabled');});
+test('vendored PBKDF2-SHA256 at production cost matches native Node for UTF-8 passphrases',()=>{const c={};vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/PasswordCrypto.gs','utf8'),c);const pass=new Uint8Array(Buffer.from('Fictitious QA passphrase con acentos áé')),salt=new Uint8Array(Buffer.from('fictitious-32-byte-salt-2026'));const actual=c.InnovaPasswordCrypto.pbkdf2(c.InnovaPasswordCrypto.sha256,pass,salt,{c:600000,dkLen:32});assert.ok(Buffer.from(actual).equals(crypto.pbkdf2Sync(pass,salt,600000,32,'sha256')));});

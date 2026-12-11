@@ -9,21 +9,21 @@
     addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='innova-verified:changed')dispatchEvent(new Event('innova-verified:changed'));});
     return;
   }}catch{}return;}
-  async function load(path){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path+'?v=20261212-verified3',base);s.onload=resolve;s.onerror=reject;document.head.append(s);});}
+  async function load(path){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path+'?v=20261212-password1',base);s.onload=resolve;s.onerror=reject;document.head.append(s);});}
   if(!window.INNOVA_VERIFIED_CONFIG)await load('config.js');
   const config=window.INNOVA_VERIFIED_CONFIG;if(!config.enabled||!config.endpoint)return;
-  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('ui.css?v=20261212-verified3',base);document.head.append(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('ui.css?v=20261212-password1',base);document.head.append(css);
   await load('transport.js');await load('sync-core.js');
   if(!window.INNOVA_ORDER_STORE)await load('../order-store.js');
   const SESSION='innova-verified-session-v1',OWNER='innova-verified-owner-v1';
   let clientId=localStorage.getItem('innova-verified-client-id');if(!clientId){clientId=crypto.randomUUID();localStorage.setItem('innova-verified-client-id',clientId);}
   const copy=v=>JSON.parse(JSON.stringify(v));
   const call=window.INNOVA_VERIFIED_TRANSPORT.connect(config.endpoint);
-  let pending=null,link=window.INNOVA_LOGIN_LINK||null,timer,busy=false;
+  let view='login',pending=false,link=window.INNOVA_PASSWORD_RESET_LINK||null,timer,busy=false;
   const words={
-    es:{account:'Mi cuenta',title:'Mi cuenta',email:'Correo electrónico',send:'Enviar enlace y código',code:'Código de 8 cifras',verify:'Iniciar sesión',confirm:'Confirmar inicio de sesión',register:'Completar registro',name:'Nombre y apellidos',company:'Empresa / razón social',optical:'Nombre de la óptica',phone:'Teléfono con código de país',city:'Ciudad',country:'País',logout:'Cerrar sesión',close:'Cerrar',signed:'Sesión iniciada',intro:'Recibirás un enlace y un código de un solo uso para verificar tu correo.',sent:'Revisa tu correo. El enlace y el código caducan en 10 minutos.',error:'No se pudo completar. Conservamos tu selección; vuelve a intentarlo.',expired:'El código o enlace ha caducado o ya se utilizó.',later:'Espera un momento antes de solicitar otro código.',retry:'Usar otro correo',home:'Volver al catálogo',registration:'Completa los datos de tu óptica. Se incluirán únicamente en la descarga de tu PDF.',pending:'Tu selección se conserva en este dispositivo mientras vuelve la conexión.'},
-    en:{account:'My account',title:'My account',email:'Email address',send:'Send link and code',code:'8-digit code',verify:'Sign in',confirm:'Confirm sign-in',register:'Complete registration',name:'Full name',company:'Company / registered name',optical:'Optical practice',phone:'Phone with country code',city:'City',country:'Country',logout:'Sign out',close:'Close',signed:'Signed in',intro:'You will receive a single-use link and code to verify your email.',sent:'Check your email. The link and code expire in 10 minutes.',error:'Unable to complete. Your selection is kept; please try again.',expired:'The code or link expired or has already been used.',later:'Wait a moment before requesting another code.',retry:'Use another email',home:'Back to catalogue',registration:'Enter your optical practice details. They will only appear in your PDF download.',pending:'Your selection stays on this device while the connection recovers.'},
-    fr:{account:'Mon compte',title:'Mon compte',email:'Adresse e-mail',send:'Envoyer le lien et le code',code:'Code à 8 chiffres',verify:'Se connecter',confirm:'Confirmer la connexion',register:'Terminer l’inscription',name:'Nom et prénom',company:'Entreprise / raison sociale',optical:'Magasin d’optique',phone:'Téléphone avec indicatif du pays',city:'Ville',country:'Pays',logout:'Se déconnecter',close:'Fermer',signed:'Session ouverte',intro:'Vous recevrez un lien et un code à usage unique pour vérifier votre adresse.',sent:'Consultez votre messagerie. Le lien et le code expirent dans 10 minutes.',error:'Impossible de terminer. Votre sélection est conservée ; réessayez.',expired:'Le code ou lien a expiré ou a déjà été utilisé.',later:'Patientez avant de demander un autre code.',retry:'Utiliser une autre adresse',home:'Retour au catalogue',registration:'Renseignez votre magasin d’optique. Ces données apparaîtront uniquement dans votre PDF.',pending:'Votre sélection reste sur cet appareil pendant le rétablissement de la connexion.'}
+    es:{account:'Mi cuenta',title:'Mi cuenta',login:'Iniciar sesión',signup:'Registrarse',email:'Correo electrónico',password:'Contraseña',confirmPassword:'Confirmar contraseña',forgot:'Olvidé mi contraseña',send:'Enviar enlace de recuperación',reset:'Guardar nueva contraseña',newPassword:'Elige una contraseña nueva.',passwordHint:'Usa al menos 15 caracteres. Puedes usar una frase con espacios.',mismatch:'Las contraseñas no coinciden.',credentials:'Correo o contraseña incorrectos.',unavailable:'No se pudo completar el registro. Si ya tienes cuenta, usa «Olvidé mi contraseña».',resetDone:'Contraseña actualizada. Inicia sesión con tu nueva contraseña.',register:'Guardar datos',name:'Nombre y apellidos',company:'Empresa / razón social',optical:'Nombre de la óptica',phone:'Teléfono con código de país',city:'Ciudad',country:'País',logout:'Cerrar sesión',close:'Cerrar',signed:'Sesión iniciada',intro:'Entra con tu correo y contraseña o crea tu cuenta.',sent:'Si hay una cuenta con ese correo, recibirás un enlace para restablecer la contraseña. Caduca en 10 minutos.',error:'No se pudo completar. Conservamos tu selección; vuelve a intentarlo.',expired:'El enlace ha caducado o ya se utilizó.',later:'Espera unos minutos antes de volver a intentarlo.',back:'Volver a iniciar sesión',home:'Volver al catálogo',registration:'Completa los datos de tu óptica. Se incluirán únicamente en la descarga de tu PDF.',pending:'Tu selección se conserva en este dispositivo mientras vuelve la conexión.'},
+    en:{account:'My account',title:'My account',login:'Sign in',signup:'Register',email:'Email address',password:'Password',confirmPassword:'Confirm password',forgot:'Forgot password',send:'Send recovery link',reset:'Save new password',newPassword:'Choose a new password.',passwordHint:'Use at least 15 characters. A phrase with spaces is welcome.',mismatch:'The passwords do not match.',credentials:'Incorrect email or password.',unavailable:'Unable to register. If you already have an account, use Forgot password.',resetDone:'Password updated. Sign in with your new password.',register:'Save details',name:'Full name',company:'Company / registered name',optical:'Optical practice',phone:'Phone with country code',city:'City',country:'Country',logout:'Sign out',close:'Close',signed:'Signed in',intro:'Sign in with your email and password or create your account.',sent:'If an account exists for this email, you will receive a password reset link. It expires in 10 minutes.',error:'Unable to complete. Your selection is kept; please try again.',expired:'The link expired or has already been used.',later:'Wait a few minutes before trying again.',back:'Back to sign in',home:'Back to catalogue',registration:'Enter your optical practice details. They will only appear in your PDF download.',pending:'Your selection stays on this device while the connection recovers.'},
+    fr:{account:'Mon compte',title:'Mon compte',login:'Se connecter',signup:'S’inscrire',email:'Adresse e-mail',password:'Mot de passe',confirmPassword:'Confirmer le mot de passe',forgot:'Mot de passe oublié',send:'Envoyer le lien de récupération',reset:'Enregistrer le nouveau mot de passe',newPassword:'Choisissez un nouveau mot de passe.',passwordHint:'Utilisez au moins 15 caractères. Les espaces sont acceptés.',mismatch:'Les mots de passe ne correspondent pas.',credentials:'Adresse ou mot de passe incorrect.',unavailable:'Inscription impossible. Si vous avez déjà un compte, utilisez Mot de passe oublié.',resetDone:'Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.',register:'Enregistrer les informations',name:'Nom et prénom',company:'Entreprise / raison sociale',optical:'Magasin d’optique',phone:'Téléphone avec indicatif du pays',city:'Ville',country:'Pays',logout:'Se déconnecter',close:'Fermer',signed:'Session ouverte',intro:'Connectez-vous avec votre adresse et votre mot de passe ou créez votre compte.',sent:'Si un compte existe pour cette adresse, vous recevrez un lien de réinitialisation. Il expire dans 10 minutes.',error:'Impossible de terminer. Votre sélection est conservée ; réessayez.',expired:'Le lien a expiré ou a déjà été utilisé.',later:'Patientez quelques minutes avant de réessayer.',back:'Retour à la connexion',home:'Retour au catalogue',registration:'Renseignez votre magasin d’optique. Ces données apparaîtront uniquement dans votre PDF.',pending:'Votre sélection reste sur cet appareil pendant le rétablissement de la connexion.'}
   };
   const lang=()=>window.INNOVA_LANGUAGE?.locale||new URLSearchParams(location.search).get('lang')||document.documentElement.lang?.slice(0,2)||'es';
   const t=k=>(words[lang()]||words.es)[k];
@@ -33,6 +33,7 @@
   close.onclick=()=>dialog.close();header.append(title,close);dialog.append(header,body,status);document.body.append(dialog);
   const page=document.body.classList.contains('verified-access-page');
   function changed(session){
+    if(!session){view='login';pending=false;}
     if(session)localStorage.setItem(SESSION,JSON.stringify(session));else localStorage.removeItem(SESSION);
     dispatchEvent(new Event('innova-verified:changed'));
     document.querySelectorAll('[data-brand-order-frame]').forEach(f=>f.contentWindow?.postMessage({type:'innova-verified:changed'},location.origin));
@@ -47,22 +48,52 @@
     saveBaseline:(email,selection)=>localStorage.setItem('innova-verified-baseline-v1',JSON.stringify({email,selection})),
     backup:()=>{const current=window.INNOVA_ORDER_STORE.read();if(current.items.length||Object.values(current.client||{}).some(Boolean)){localStorage.setItem('innova-verified-recovery-'+(localStorage.getItem(OWNER)||'guest'),JSON.stringify(current));}},
     replace:selection=>{window.INNOVA_ORDER_STORE.update(order=>{order.items=selection.items;order.catalogSnapshots={};order.client={};});if(sync.identity())localStorage.setItem(OWNER,sync.identity().email);},change:changed});
-  function showError(error){status.textContent=t(({invalid_or_expired:'expired',try_later:'later'})[error.code]||'error');}
+  function showError(error){status.textContent=t(({invalid_or_expired:'expired',try_later:'later',invalid_credentials:'credentials',invalid_password:'passwordHint',registration_unavailable:'unavailable'})[error.code]||'error');}
   async function action(fn){if(busy)return;busy=true;status.textContent='…';dialog.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn();}catch(e){showError(e);}finally{busy=false;dialog.querySelectorAll('button').forEach(b=>b.disabled=false);}}
-  function field(key,value=''){const label=el('label',t(key)),input=el('input',null,{name:key,type:key==='email'?'email':key==='phone'?'tel':'text',required:'',maxlength:'300'});input.value=value;if(key==='code'){input.inputMode='numeric';input.pattern='[0-9]{8}';input.autocomplete='one-time-code';input.maxLength=8;}if(key==='phone'){input.pattern='\\+\\d[\\d\\s().-]{6,}';input.placeholder='+34 000 000 000';}label.append(input);return label;}
+  function field(key,value=''){
+    const secret=key==='password'||key==='confirmPassword';
+    const label=el('label',t(key)),input=el('input',null,{name:key,type:secret?'password':key==='email'?'email':key==='phone'?'tel':'text',required:'',maxlength:secret?'128':'300'});input.value=value;
+    if(secret){input.minLength=15;input.autocomplete=view==='login'&&!link?'current-password':'new-password';}
+    if(key==='email')input.autocomplete='username';
+    if(key==='phone'){input.pattern='\\+\\d[\\d\\s().-]{6,}';input.placeholder='+34 000 000 000';}
+    label.append(input);return label;
+  }
   function form(keys,submit,fn){const f=el('form');keys.forEach(k=>f.append(field(k)));f.append(el('button',t(submit),{type:'submit'}));f.onsubmit=e=>{e.preventDefault();action(()=>fn(Object.fromEntries(new FormData(f))));};return f;}
-  async function enter(result){pending=null;link=null;delete window.INNOVA_LOGIN_LINK;await sync.enter(result);status.textContent='';if(!page&&!sync.identity().registrationRequired)dialog.close();}
+  async function enter(result){pending=false;link=null;delete window.INNOVA_PASSWORD_RESET_LINK;await sync.enter(result);status.textContent='';if(!page&&!sync.identity().registrationRequired)dialog.close();}
   function render(){
     renderedLocale=lang();
+    if(page){document.title=t('title')+' · Innova Boutique';document.documentElement.lang=lang();}
     title.textContent=t('title');close.setAttribute('aria-label',t('close'));body.replaceChildren();status.textContent='';
     const s=sync.identity();
     if(s?.registrationRequired){body.append(el('p',t('registration')),form(['name','company','optical','phone','city','country'],'register',async data=>{await call({action:'register',token:s.token,client:data});sync.registered();}));return;}
     if(s){body.append(el('p',t('signed')),el('p',s.email));const logout=el('button',t('logout'),{type:'button'});logout.onclick=()=>action(()=>sync.logout());body.append(logout);if(page)body.append(el('p'),el('a',t('home'),{href:'/?lang='+lang()}));return;}
-    if(link){body.append(el('p',t('intro')));const b=el('button',t('confirm'),{type:'button'});b.onclick=()=>action(async()=>enter(await call({action:'verify',challenge:link.challenge,linkToken:link.token})));body.append(b);return;}
-    if(pending){body.append(el('p',t('sent')),form(['code'],'verify',async data=>enter(await call({action:'verify',challenge:pending.challenge,code:data.code}))));const retry=el('button',t('retry'),{type:'button'});retry.onclick=()=>{pending=null;render();};body.append(retry);return;}
-    body.append(el('p',t('intro')),form(['email'],'send',async data=>{pending=await call({action:'request',email:data.email,lang:lang()});render();if(config.capture&&pending.qaCapture){status.textContent='QA · '+pending.qaCapture.code;}}));
+    function switchView(next){view=next;pending=false;render();}
+    function button(text,fn){const b=el('button',t(text),{type:'button'});b.onclick=fn;return b;}
+    if(link){
+      body.append(el('p',t('newPassword')),el('p',t('passwordHint')),form(['password','confirmPassword'],'reset',async data=>{
+        if(data.password!==data.confirmPassword){status.textContent=t('mismatch');return;}
+        await call({action:'reset',challenge:link.challenge,linkToken:link.token,password:data.password});
+        link=null;delete window.INNOVA_PASSWORD_RESET_LINK;view='login';render();status.textContent=t('resetDone');
+      }));return;
+    }
+    const tabs=el('nav',null,{class:'verified-tabs','aria-label':t('title')});
+    for(const choice of ['login','signup']){const b=button(choice,()=>switchView(choice));b.setAttribute('aria-pressed',String(view===choice));tabs.append(b);}body.append(tabs);
+    if(view==='forgot'){
+      if(pending)body.append(el('p',t('sent')));
+      else body.append(form(['email'],'send',async data=>{await call({action:'forgot',email:data.email,lang:lang()});pending=true;render();}));
+      body.append(button('back',()=>switchView('login')));return;
+    }
+    if(view==='signup'){
+      body.append(el('p',t('registration')),el('p',t('passwordHint')),form(['name','company','optical','phone','city','country','email','password','confirmPassword'],'signup',async data=>{
+        if(data.password!==data.confirmPassword){status.textContent=t('mismatch');return;}
+        const {email,password,confirmPassword,...client}=data;
+        await enter(await call({action:'signup',email,password,client}));
+      }));return;
+    }
+    body.append(el('p',t('intro')),form(['email','password'],'login',async data=>enter(await call({action:'login',email:data.email,password:data.password}))),button('forgot',()=>switchView('forgot')));
+
   }
-  const api=window.INNOVA_VERIFIED_ACCESS={identity:()=>sync.identity(),open:()=>{render();if(!dialog.open)dialog.showModal();},
+  const api=window.INNOVA_VERIFIED_ACCESS={identity:()=>sync.identity(),open:()=>{if(!sync.identity()&&!link){view='login';pending=false;}render();if(!dialog.open)dialog.showModal();},
     async ownPdfClient(){const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');const result=await call({action:'exportProfile',token:s.token,explicitDownload:true});if(sync.identity()!==s)throw new Error('account_changed');return result.client;}};
   dispatchEvent(new Event('innova-verified:ready'));dispatchEvent(new Event('innova-verified:changed'));
   let entry;
@@ -70,8 +101,8 @@
     if(page)return;
     const selection=document.querySelector('.brand-catalog-dock__order,[data-balmain-global-order],.floating-order');
     if(!selection)return;
-    if(!entry){entry=el('button',null,{type:'button',class:'verified-entry'});entry.append(el('span','♙',{'aria-hidden':'true',class:'verified-entry-icon'}),el('span',t('account'),{class:'verified-entry-label'}));entry.onclick=api.open;}
-    if(entry.getAttribute('aria-label')!==t('account'))entry.setAttribute('aria-label',t('account'));const label=entry.querySelector('.verified-entry-label');if(label.textContent!==t('account'))label.textContent=t('account');
+    if(!entry){entry=el('button',null,{type:'button',class:'verified-entry'});entry.append(el('span','♙',{'aria-hidden':'true',class:'verified-entry-icon'}),el('span',t('login'),{class:'verified-entry-label'}));entry.onclick=api.open;}
+    const labelText=t(sync.identity()?'account':'login');if(entry.getAttribute('aria-label')!==labelText)entry.setAttribute('aria-label',labelText);const label=entry.querySelector('.verified-entry-label');if(label.textContent!==labelText)label.textContent=labelText;
     if(!entry.isConnected){let group=selection.closest('.verified-actions');if(!group){group=el('div',null,{class:'verified-actions'});selection.before(group);group.append(selection);}group.append(entry);}
   }
   mount();const observer=new MutationObserver(mount);observer.observe(document.body,{childList:true,subtree:true});

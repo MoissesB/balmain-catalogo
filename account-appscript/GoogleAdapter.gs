@@ -2,7 +2,7 @@
 var INNOVA_ACCESS_BUILD='live';
 function doGet() {
   var live=INNOVA_ACCESS_BUILD==='live';
-  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,auth:'password-v1',enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(event) {
@@ -11,7 +11,7 @@ function doPost(event) {
     if (!event || !event.postData || event.postData.contents.length > 150000) throw new Error('invalid_request');
     output = verifiedRequest(JSON.parse(event.postData.contents));
   } catch (error) {
-    var allowed = /^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action)$/;
+    var allowed = /^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
     output = {ok:false, error:allowed.test(error.message) ? error.message : 'unavailable'};
   }
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
@@ -21,12 +21,12 @@ function verifiedRequest(input) {
   try {
     if(JSON.stringify(input).length>150000)throw new Error('invalid_request');
     var env=innovaEnvironment_();
-    if(env.capture&&input.action==='request'&&!/@[a-z0-9.-]+\.invalid$/i.test(String(input.email||'')))throw new Error('invalid_email');
+    if(env.capture&&['signup','login','forgot'].indexOf(input.action)>=0&&!/@[a-z0-9.-]+\.invalid$/i.test(String(input.email||'')))throw new Error('invalid_email');
     var result=InnovaVerifiedAccess.create(env).execute(input);
-    if(env.capture&&input.action==='request')result.qaCapture=env.outbox[0];
+    if(env.capture&&input.action==='forgot')result.qaCapture=env.outbox[0];
     return {ok:true,result:result,mode:env.capture?'capture':'live'};
   } catch(error) {
-    var allowed=/^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action)$/;
+    var allowed=/^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
     return {ok:false,error:allowed.test(error.message)?error.message:'unavailable'};
   }
 }
@@ -48,6 +48,11 @@ function innovaEnvironment_() {
     capture:capture,outbox:outbox,
     now: function(){return Date.now();},
     hash: hash,
+    passwordHash:function(value,salt){
+      function bytes(v){return new Uint8Array(Utilities.newBlob(v).getBytes().map(function(b){return b&255;}));}
+      var derived=InnovaPasswordCrypto.pbkdf2(InnovaPasswordCrypto.sha256,bytes(value),bytes(salt),{c:600000,dkLen:32});
+      return hash('password:'+hex(Array.from(derived)));
+    },
     random: function(purpose){return hash(purpose+':'+Utilities.getUuid()+':'+Date.now());},
     equal: function(a,b){if(a.length!==b.length)return false;var diff=0;for(var i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;},
     lock: function(fn){var lock=LockService.getScriptLock();lock.waitLock(15000);try{return fn();}finally{SpreadsheetApp.flush();lock.releaseLock();}},
@@ -72,13 +77,14 @@ function innovaEnvironment_() {
       if(capture){outbox.push(message);return;}
       var base=props.getProperty('LOGIN_RETURN_URL');
       if(base!=='https://innova-boutique.com/access/')throw new Error('setup_required');
-      var link=base+'?lang='+message.lang+'#challenge='+message.challenge+'&token='+message.linkToken;
+      if(message.purpose!=='password-reset')throw new Error('invalid_action');
+      var link=base+'?lang='+message.lang+'#reset='+message.challenge+'&token='+message.linkToken;
       var texts={
-        es:['Tu acceso a Innova Boutique','Tu código es: ','También puedes abrir este enlace y confirmar el acceso: ','Caduca en 10 minutos y solo se puede usar una vez. Si no lo has solicitado, ignora este correo.'],
-        en:['Your Innova Boutique sign-in','Your code is: ','Or open this link and confirm sign-in: ','Expires in 10 minutes and can be used once. If you did not request it, ignore this email.'],
-        fr:['Votre accès à Innova Boutique','Votre code : ','Vous pouvez aussi ouvrir ce lien et confirmer la connexion : ','Expire dans 10 minutes, à usage unique. Si vous ne l’avez pas demandé, ignorez cet e-mail.']};
+        es:['Restablecer tu contraseña de Innova Boutique','Abre este enlace para elegir una contraseña nueva:','Caduca en 10 minutos y solo se puede usar una vez. Si no lo has solicitado, ignora este correo; tu contraseña no cambiará.'],
+        en:['Reset your Innova Boutique password','Open this link to choose a new password:','Expires in 10 minutes and can be used once. If you did not request it, ignore this email; your password will not change.'],
+        fr:['Réinitialiser votre mot de passe Innova Boutique','Ouvrez ce lien pour choisir un nouveau mot de passe :','Expire dans 10 minutes, à usage unique. Si vous ne l’avez pas demandé, ignorez cet e-mail ; votre mot de passe ne changera pas.']};
       var t=texts[message.lang];
-      MailApp.sendEmail({to:message.to,subject:t[0],name:'Innova Boutique',body:t[1]+message.code+'\n\n'+t[2]+'\n'+link+'\n\n'+t[3]});
+      MailApp.sendEmail({to:message.to,subject:t[0],name:'Innova Boutique',body:t[1]+'\n'+link+'\n\n'+t[2]});
     }
   };
 }
@@ -93,32 +99,13 @@ function initializeCaptureEnvironment_() {
   }
   if(!p.getProperty('QA_SECRET'))p.setProperty('QA_SECRET',innovaNewSecret_());
   p.setProperty('ACCESS_MODE','capture');
-  p.setProperty('ACCESS_ENABLED','false');
-  console.log('QA ready: isolated storage; only .invalid identities; captured sends; live access disabled.');
+  console.log('QA ready: isolated storage; only .invalid identities; captured sends; production settings unchanged.');
 }
 
 function innovaNewSecret_(){
   // Google documents getUuid as Java randomUUID, backed by a cryptographic PRNG.
   var entropy=[Utilities.getUuid(),Utilities.getUuid(),Utilities.getUuid(),Utilities.getUuid()].join(':');
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,entropy,Utilities.Charset.UTF_8).map(function(b){return('0'+(b&255).toString(16)).slice(-2);}).join('');
-}
-
-function runCapturedAccessChecks_(){
-  if(INNOVA_ACCESS_BUILD!=='capture')throw new Error('Capture mode required');
-  function call(input){var r=verifiedRequest(input);if(!r.ok)throw new Error(r.error);return r.result;}
-  var email='qa-'+Utilities.getUuid()+'@example.invalid';
-  var registration={name:'QA ficticia',company:'Empresa QA',optical:'Óptica QA',phone:'+34 000 000 000',city:'Ciudad QA',country:'País QA'};
-  var request=call({action:'request',email:email,registration:registration});
-  var a=call({action:'verify',challenge:request.challenge,code:request.qaCapture.code});
-  if(verifiedRequest({action:'verify',challenge:request.challenge,linkToken:request.qaCapture.linkToken}).ok)throw new Error('Replay accepted');
-  call({action:'save',token:a.token,revision:0,mutationId:Utilities.getUuid(),clientId:Utilities.getUuid(),sequence:1,selection:{items:[{brand:'alfred-kerbs',key:'AK-2-LORD-GR',sku:'AK-2-LORD-GR',quantity:1}]}});
-  var active=call({action:'active',token:a.token});
-  if(active.revision!==1||active.selection.items[0].sku!=='AK-2-LORD-GR'||active.client)throw new Error('Selection/profile mismatch');
-  if(verifiedRequest({action:'active',token:'a'.repeat(64)}).ok)throw new Error('Forged token accepted');
-  if(call({action:'exportProfile',token:a.token,explicitDownload:true}).client.email!==email)throw new Error('Wrong PDF identity');
-  call({action:'logout',token:a.token});
-  if(verifiedRequest({action:'active',token:a.token}).ok)throw new Error('Revoked session accepted');
-  console.log('PASS: Google private storage, captured email, code verification, single-use link, latest selection, forged token rejection, own PDF profile, logout. No email sent.');
 }
 
 // Editor-only setup; does not activate or expose production access.

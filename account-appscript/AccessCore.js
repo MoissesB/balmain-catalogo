@@ -1,4 +1,4 @@
-/* Verified email access. No legacy data import. Storage and crypto are injected. */
+/* Password access and explicit email recovery. No legacy data import. */
 var InnovaVerifiedAccess = (function () {
   'use strict';
   function create(env) {
@@ -45,57 +45,90 @@ var InnovaVerifiedAccess = (function () {
       var row = env.get('sessions', key('session', input.token));
       if (!row || row.revoked || row.expires <= env.now()) fail('not_signed_in');
       var user = env.get('profiles', row.owner);
-      if (!user || !user.verifiedAt) fail('not_signed_in');
+      if (!user || (!user.verifiedAt && !user.credentials) || (row.credentialVersion||0)!==(user.credentialVersion||0)) fail('not_signed_in');
       return {session: row, user: user};
+    }
+    function password(value) {
+      if(typeof value!=='string'||value.length<15||value.length>128)fail('invalid_password');
+      return value;
+    }
+    function credentials(value) {
+      var salt=env.random('password-salt');
+      return {algorithm:'pbkdf2-sha256-hmac-v1',iterations:600000,salt:salt,hash:env.passwordHash(password(value),salt)};
+    }
+    function issue(owner,user) {
+      var bearer=env.random('session');
+      env.put('sessions',key('session',bearer),{owner:owner,created:env.now(),expires:env.now()+30*86400000,credentialVersion:user.credentialVersion||0});
+      return {token:bearer,email:user.email,registrationRequired:!user.client,expiresIn:30*86400};
+    }
+    function expensiveLimit(owner){
+      var now=env.now(),slot=Math.floor(now/60000),g=env.get('limits','password-work')||{};
+      if(g.slot!==slot)g={slot:slot,count:0};
+      if(g.count>=30)fail('try_later');g.count++;env.put('limits','password-work',g);
+      var k='password:'+owner,r=env.get('limits',k)||{};
+      if(r.until>now)fail('try_later');
+      if(!r.start||now-r.start>900000)r={start:now,count:0};
+      if(r.count>=5){r.until=now+900000;env.put('limits',k,r);fail('try_later');}
+      r.count++;env.put('limits',k,r);return k;
     }
     function execute(input) {
       if (!input || typeof input !== 'object') fail('invalid_request');
       return env.lock(function () {
         var now = env.now();
-        if (input.action === 'request') {
-          var email = cleanEmail(input.email), owner = key('email', email);
-          var limit = env.get('limits', owner) || {last: 0, date: '', count: 0};
-          var day = new Date(now).toISOString().slice(0, 10);
-          if (limit.last && now - limit.last < 60000) fail('try_later');
-          if (limit.date !== day) limit.count = 0;
-          if (limit.count >= 5) fail('try_later');
-          var global = env.get('limits', 'global') || {date: day, count: 0};
-          if (global.date !== day) global = {date: day, count: 0};
-          if (global.count >= 80 || !env.canSend()) fail('try_later');
-          var pending = input.registration ? profileFields(input.registration, email) : null;
-          var id = env.random('challenge'), token = env.random('link');
-          var code = String(parseInt(env.random('code').slice(0, 12), 16) % 100000000).padStart(8, '0');
-          var row = {owner: owner, email: email, pending: pending, created: now,
-            expires: now + 600000, attempts: 0, used: false,
-            code: key('code', id + ':' + code), link: key('link', id + ':' + token)};
-          // A new challenge invalidates the previous link AND code for this email.
-          var previous = env.get('latestChallenge', owner);
-          if (previous) { var old = env.get('challenges', previous.id); if (old) {old.used = true; env.put('challenges', previous.id, old);} }
-          env.put('challenges', id, row);
-          env.put('latestChallenge', owner, {id: id});
-          env.put('limits', owner, {last: now, date: day, count: limit.count + 1});
-          env.put('limits', 'global', {date: day, count: global.count + 1});
-          try { env.send({to: email, challenge: id, code: code, linkToken: token, expires: row.expires, lang: ['es','en','fr'].includes(input.lang) ? input.lang : 'es'}); }
-          catch (error) {row.used = true; env.put('challenges', id, row); fail('delivery_unavailable');}
-          return {sent: true, challenge: id, expiresIn: 600};
+        if(input.action==='request'||input.action==='verify')fail('invalid_action');
+        if(input.action==='signup'||input.action==='login'){
+          var email=cleanEmail(input.email),owner=key('email',email);
+          var work=expensiveLimit(owner),p=env.get('profiles',owner);
+          if(input.action==='signup'){
+            if(p)fail('registration_unavailable');
+            var client=profileFields(input.client,email),cred=credentials(input.password);
+            p={email:email,client:client,credentials:cred,credentialVersion:1,createdAt:now};
+            env.put('profiles',owner,p);
+          }else{
+            var pass=String(input.password||'');
+            if(pass.length>128)fail('invalid_credentials');
+            var cred=p&&p.credentials;
+            // Same slow check for unknown addresses; do not reveal account existence.
+            var candidate=env.passwordHash(pass,cred?cred.salt:key('dummy-salt',email));
+            if(!cred||cred.algorithm!=='pbkdf2-sha256-hmac-v1'||!env.equal(cred.hash,candidate))fail('invalid_credentials');
+          }
+          env.put('limits',work,{start:now,count:0});
+          return issue(owner,p);
         }
-        if (input.action === 'verify') {
-          var c = env.get('challenges', String(input.challenge || ''));
-          if (!c || c.used || c.expires <= now || c.attempts >= 5) fail('invalid_or_expired');
-          c.attempts += 1;
-          var valid = typeof input.code === 'string' && /^\d{8}$/.test(input.code)
-            ? env.equal(c.code, key('code', input.challenge + ':' + input.code))
-            : typeof input.linkToken === 'string' && /^[a-f0-9]{64}$/.test(input.linkToken)
-              && env.equal(c.link, key('link', input.challenge + ':' + input.linkToken));
-          if (!valid) {env.put('challenges', input.challenge, c); fail('invalid_or_expired');}
-          c.used = true;
-          env.put('challenges', input.challenge, c);
-          var p = env.get('profiles', c.owner);
-          if (!p) {p = {email: c.email, client: c.pending, verifiedAt: now}; env.put('profiles', c.owner, p);}
-          // Pending registration never overwrites an existing verified profile.
-          var bearer = env.random('session');
-          env.put('sessions', key('session', bearer), {owner: c.owner, created: now, expires: now + 30 * 86400000});
-          return {token: bearer, email: p.email, registrationRequired: !p.client, expiresIn: 30 * 86400};
+        if(input.action==='forgot'){
+          var email=cleanEmail(input.email),owner=key('email',email),day=new Date(now).toISOString().slice(0,10);
+          var limit=env.get('limits','reset:'+owner)||{last:0,date:'',count:0};
+          if(limit.last&&now-limit.last<60000)fail('try_later');
+          if(limit.date!==day)limit.count=0;
+          if(limit.count>=5)fail('try_later');
+          var global=env.get('limits','reset-global')||{date:day,count:0};
+          if(global.date!==day)global={date:day,count:0};
+          if(global.count>=80||!env.canSend())fail('try_later');
+          env.put('limits','reset:'+owner,{last:now,date:day,count:limit.count+1});
+          env.put('limits','reset-global',{date:day,count:global.count+1});
+          var p=env.get('profiles',owner);
+          if(p){
+            var id=env.random('reset'),token=env.random('reset-link');
+            var previous=env.get('latestChallenge',owner);
+            if(previous){var old=env.get('challenges',previous.id);if(old&&old.purpose==='password-reset'){old.used=true;env.put('challenges',previous.id,old);}}
+            var row={owner:owner,purpose:'password-reset',created:now,expires:now+600000,attempts:0,used:false,link:key('reset-link',id+':'+token)};
+            env.put('challenges',id,row);env.put('latestChallenge',owner,{id:id});
+            try{env.send({to:email,challenge:id,linkToken:token,expires:row.expires,lang:['es','en','fr'].includes(input.lang)?input.lang:'es',purpose:'password-reset'});}
+            catch(error){row.used=true;env.put('challenges',id,row);fail('delivery_unavailable');}
+          }
+          return {accepted:true};
+        }
+        if(input.action==='reset'){
+          var c=env.get('challenges',String(input.challenge||''));
+          if(!c||c.purpose!=='password-reset'||c.used||c.expires<=now||c.attempts>=5)fail('invalid_or_expired');
+          c.attempts++;env.put('challenges',input.challenge,c);
+          if(typeof input.linkToken!=='string'||!/^[a-f0-9]{64}$/.test(input.linkToken)||!env.equal(c.link,key('reset-link',input.challenge+':'+input.linkToken)))fail('invalid_or_expired');
+          var p=env.get('profiles',c.owner);if(!p)fail('invalid_or_expired');
+          expensiveLimit('reset-work:'+c.owner);
+          p.credentials=credentials(input.password);p.credentialVersion=(p.credentialVersion||0)+1;p.verifiedAt=now;
+          env.put('profiles',c.owner,p);c.used=true;env.put('challenges',input.challenge,c);
+          env.put('limits','password:'+c.owner,{start:now,count:0});
+          return {reset:true};
         }
         var auth = session(input), latest = env.get('latest', auth.session.owner);
         switch (input.action) {

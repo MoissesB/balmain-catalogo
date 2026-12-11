@@ -1,6 +1,6 @@
 # Innova — acceso por Apps Script: borrador y evidencia
 
-Estado comprobado el 12-12-2026. El acceso nuevo **no está publicado ni activado**.
+Estado comprobado el 12-12-2026. La versión 3 de acceso por enlace está publicada. Esta rama prepara su sustitución por correo y contraseña; el cambio nuevo aún no está publicado.
 No se han importado, modificado ni eliminado perfiles, pedidos, selecciones o documentos existentes. El acceso antiguo sigue deshabilitado.
 
 ## Google: configurado y probado
@@ -73,3 +73,24 @@ Endpoint de producción:
 https://script.google.com/macros/s/AKfycby35lyX_J46eVsESorraFqFBWEwPDGAN4WR88w6aBXzmKI3DvskHyjaS7KLDWU_EcmJ/exec
 
 El GET de estado confirma live/enabled; una sesión sintética es rechazada. Frontend conectado a este endpoint. Publicación Pages y envío/recepción del correo: comprobar el resultado del despliegue y de la acción explícita en la web antes de darlos por completados.
+
+## Cambio a correo y contraseña — preparado, pendiente de publicación
+
+- Botón inferior «Iniciar sesión», junto a selección, texto visible también en móvil. Diálogo con opciones «Iniciar sesión» y «Registrarse».
+- Registro completo y contraseña. Login con correo y contraseña. Ninguno envía correo.
+- «Olvidé mi contraseña» es la única acción que solicita correo: enlace de un solo uso, 10 minutos, para elegir una contraseña nueva. No inicia sesión automáticamente.
+- Solicitud de recuperación genérica; no confirma si existe una cuenta. Registro duplicado nunca reclama ni sobrescribe una cuenta anterior.
+- Las cuentas de la versión anterior conservan los datos y la última selección. Al usar recuperación pueden establecer contraseña. No se asigna ni cambia ninguna contraseña real durante la actualización.
+- Recuperar una contraseña revoca las sesiones anteriores mediante una versión de credencial; no borra filas, perfiles ni selecciones. Los enlaces anteriores de inicio de sesión dejan de funcionar al actualizar la API.
+- Contraseñas de 15 a 128 caracteres, frases y Unicode permitidos. PBKDF2-HMAC-SHA256, 600000 iteraciones, salt aleatorio de 256 bits y HMAC con secreto privado del servidor. Nunca se almacenan contraseñas en texto ni se incluyen en selección, PDF, correos o logs.
+- Biblioteca @noble/hashes 2.5.0, fijada y descargada del registro oficial npm; integridad SHA512 comprobada. Bundle generado con esbuild 0.28.2, formato iife, global InnovaPasswordCrypto, platform neutral, target es2020. Licencia MIT adjunta. Solo se exportan pbkdf2 y sha256.
+- 25 pruebas pasan, incluida comparación de PBKDF2 real con Node para Unicode; las pruebas de comportamiento inyectan una función rápida y no se usan como prueba criptográfica.
+- QA Google real v4, separado de producción: registros ficticios .invalid, correo capturado, signup/login/reset/perfil propio/logout PASS. Latencias observadas 3–8 segundos. Ningún correo real enviado en esta fase.
+- Edge: registro, inicio, cierre y recuperación ficticios contra Google; cinco barras y portada comprobadas a 320px y 1440px, sin desbordamiento ni duplicado. Página de recuperación limpia el fragmento antes de cargar recursos. ES/EN/FR conservados.
+
+La producción permanece en el commit cec8a4b y API v3. Para el corte se debe actualizar ESA implementación de producción a la versión final live, conservando URL y propiedades privadas, y publicar el frontend de esta rama. No cambiar una implementación de QA a live, no recrear storage ni tocar cuentas reales. No enviar otra prueba de correo sin autorización específica.
+
+Referencias de diseño:
+https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+https://github.com/paulmillr/noble-hashes

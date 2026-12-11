@@ -3,7 +3,7 @@
 <script>
 // Clear the one-time link before loading any other resource or analytics.
 const parts=new URLSearchParams(location.hash.slice(1));
-if(/^[a-f0-9]{64}$/.test(parts.get('challenge')||'')&&/^[a-f0-9]{64}$/.test(parts.get('token')||''))window.INNOVA_LOGIN_LINK={challenge:parts.get('challenge'),token:parts.get('token')};
+if(/^[a-f0-9]{64}$/.test(parts.get('reset')||'')&&/^[a-f0-9]{64}$/.test(parts.get('token')||''))window.INNOVA_PASSWORD_RESET_LINK={challenge:parts.get('reset'),token:parts.get('token')};
 history.replaceState(null,'',location.pathname+location.search);
-</script><link rel="stylesheet" href="../verified-access/ui.css?v=20261212-verified3"></head>
-<body class="verified-access-page"><noscript>Activa JavaScript para verificar tu correo.</noscript><script src="../verified-access/boot.js?v=20261212-verified3"></script></body></html>
+</script><link rel="stylesheet" href="../verified-access/ui.css?v=20261212-password1"></head>
+<body class="verified-access-page"><noscript>Activa JavaScript para verificar tu correo.</noscript><script src="../verified-access/boot.js?v=20261212-password1"></script></body></html>
