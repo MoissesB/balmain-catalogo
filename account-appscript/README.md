@@ -1,6 +1,6 @@
 # Innova — acceso por Apps Script: borrador y evidencia
 
-Estado comprobado el 12-12-2026. La versión 3 de acceso por enlace está publicada. Esta rama prepara su sustitución por correo y contraseña; el cambio nuevo aún no está publicado.
+Estado del 12-12-2026: el titular confirmó publicar correo y contraseña. API de producción actualizada a versión 5, conservando URL, secreto privado y almacenamiento. El frontend de este cambio se publica mediante el flujo existente main/Pages; la ejecución y las comprobaciones públicas se comunican en el resultado de publicación.
 No se han importado, modificado ni eliminado perfiles, pedidos, selecciones o documentos existentes. El acceso antiguo sigue deshabilitado.
 
 ## Google: configurado y probado
@@ -74,7 +74,7 @@ https://script.google.com/macros/s/AKfycby35lyX_J46eVsESorraFqFBWEwPDGAN4WR88w6a
 
 El GET de estado confirma live/enabled; una sesión sintética es rechazada. Frontend conectado a este endpoint. Publicación Pages y envío/recepción del correo: comprobar el resultado del despliegue y de la acción explícita en la web antes de darlos por completados.
 
-## Cambio a correo y contraseña — preparado, pendiente de publicación
+## Cambio a correo y contraseña — evidencia de validación
 
 - Botón inferior «Iniciar sesión», junto a selección, texto visible también en móvil. Diálogo con opciones «Iniciar sesión» y «Registrarse».
 - Registro completo y contraseña. Login con correo y contraseña. Ninguno envía correo.
@@ -88,7 +88,7 @@ El GET de estado confirma live/enabled; una sesión sintética es rechazada. Fro
 - QA Google real v4, separado de producción: registros ficticios .invalid, correo capturado, signup/login/reset/perfil propio/logout PASS. Latencias observadas 3–8 segundos. Ningún correo real enviado en esta fase.
 - Edge: registro, inicio, cierre y recuperación ficticios contra Google; cinco barras y portada comprobadas a 320px y 1440px, sin desbordamiento ni duplicado. Página de recuperación limpia el fragmento antes de cargar recursos. ES/EN/FR conservados.
 
-La producción permanece en el commit cec8a4b y API v3. Para el corte se debe actualizar ESA implementación de producción a la versión final live, conservando URL y propiedades privadas, y publicar el frontend de esta rama. No cambiar una implementación de QA a live, no recrear storage ni tocar cuentas reales. No enviar otra prueba de correo sin autorización específica.
+El titular autorizó el corte y la conservación de datos y selecciones. Se actualizó la implementación de producción existente de v3 a v5, con URL y propiedades privadas conservadas. QA v4 sigue fijada a capture. No se recreó storage, no se borraron ni modificaron perfiles o selecciones reales, no se cambiaron contraseñas de usuarios y no se envió ningún correo adicional. El GET confirma auth=password-v1; las acciones anteriores request/verify y una sesión falsa son rechazadas. Las cuentas anteriores pueden establecer contraseña únicamente mediante recuperación explícita.
 
 Referencias de diseño:
 https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
