@@ -2,7 +2,7 @@
 var INNOVA_ACCESS_BUILD='live';
 function doGet() {
   var live=INNOVA_ACCESS_BUILD==='live';
-  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,auth:'password-v1',enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,auth:'password-v1',mail:'transactional-v1',enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(event) {
@@ -23,7 +23,7 @@ function verifiedRequest(input) {
     var env=innovaEnvironment_();
     if(env.capture&&['signup','login','forgot'].indexOf(input.action)>=0&&!/@[a-z0-9.-]+\.invalid$/i.test(String(input.email||'')))throw new Error('invalid_email');
     var result=InnovaVerifiedAccess.create(env).execute(input);
-    if(env.capture&&input.action==='forgot')result.qaCapture=env.outbox[0];
+    if(env.capture&&['signup','forgot'].indexOf(input.action)>=0)result.qaCapture=env.outbox[0]||null;
     return {ok:true,result:result,mode:env.capture?'capture':'live'};
   } catch(error) {
     var allowed=/^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
@@ -74,17 +74,10 @@ function innovaEnvironment_() {
     },
     canSend: function(){return capture||MailApp.getRemainingDailyQuota()>0;},
     send: function(message){
-      if(capture){outbox.push(message);return;}
-      var base=props.getProperty('LOGIN_RETURN_URL');
-      if(base!=='https://innova-boutique.com/access/')throw new Error('setup_required');
-      if(message.purpose!=='password-reset')throw new Error('invalid_action');
-      var link=base+'?lang='+message.lang+'#reset='+message.challenge+'&token='+message.linkToken;
-      var texts={
-        es:['Restablecer tu contraseña de Innova Boutique','Abre este enlace para elegir una contraseña nueva:','Caduca en 10 minutos y solo se puede usar una vez. Si no lo has solicitado, ignora este correo; tu contraseña no cambiará.'],
-        en:['Reset your Innova Boutique password','Open this link to choose a new password:','Expires in 10 minutes and can be used once. If you did not request it, ignore this email; your password will not change.'],
-        fr:['Réinitialiser votre mot de passe Innova Boutique','Ouvrez ce lien pour choisir un nouveau mot de passe :','Expire dans 10 minutes, à usage unique. Si vous ne l’avez pas demandé, ignorez cet e-mail ; votre mot de passe ne changera pas.']};
-      var t=texts[message.lang];
-      MailApp.sendEmail({to:message.to,subject:t[0],name:'Innova Boutique',body:t[1]+'\n'+link+'\n\n'+t[2]});
+      var mail=InnovaTransactionalEmail.render(message);
+      if(capture){var captured=Object.assign({},message);captured.preview={subject:mail.subject,text:mail.text,html:mail.html};outbox.push(captured);return;}
+      if(props.getProperty('LOGIN_RETURN_URL')!=='https://innova-boutique.com/access/')throw new Error('setup_required');
+      MailApp.sendEmail({to:message.to,subject:mail.subject,name:mail.name,replyTo:mail.replyTo,body:mail.text,htmlBody:mail.html});
     }
   };
 }

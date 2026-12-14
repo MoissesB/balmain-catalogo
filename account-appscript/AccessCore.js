@@ -71,6 +71,23 @@ var InnovaVerifiedAccess = (function () {
       if(r.count>=5){r.until=now+900000;env.put('limits',k,r);fail('try_later');}
       r.count++;env.put('limits',k,r);return k;
     }
+    function reserveMail(){
+      var day=new Date(env.now()).toISOString().slice(0,10),r=env.get('limits','transactional-mail')||{};
+      if(r.date!==day)r={date:day,count:0};
+      if(r.count>=80||!env.canSend())return false;
+      r.count++;env.put('limits','transactional-mail',r);return true;
+    }
+    function welcome(owner,user,lang){
+      var result={status:'unavailable',eventId:env.random('welcome-event'),createdAt:env.now()};
+      user.welcomeDelivery=result;
+      // Account identity is durable before email. Reservation prevents automatic duplicate sends.
+      var reserved=false;try{reserved=reserveMail();}catch(error){}
+      if(!reserved){env.put('profiles',owner,user);return result.status;}
+      result.status='sending';env.put('profiles',owner,user);
+      try{env.send({purpose:'welcome',to:user.email,lang:lang,eventId:result.eventId});result.status='accepted';}
+      catch(error){result.status='unconfirmed';}
+      result.attemptedAt=env.now();env.put('profiles',owner,user);return result.status;
+    }
     function execute(input) {
       if (!input || typeof input !== 'object') fail('invalid_request');
       return env.lock(function () {
@@ -80,10 +97,21 @@ var InnovaVerifiedAccess = (function () {
           var email=cleanEmail(input.email),owner=key('email',email);
           var work=expensiveLimit(owner),p=env.get('profiles',owner);
           if(input.action==='signup'){
-            if(p)fail('registration_unavailable');
+            if(p){
+              var retryId=String(input.registrationId||'');
+              if(/^[a-f0-9-]{16,80}$/i.test(retryId)&&p.registrationReceipt===key('registration',owner+':'+retryId)&&p.credentials&&env.equal(p.credentials.hash,env.passwordHash(password(input.password),p.credentials.salt))){
+                env.put('limits',work,{start:now,count:0});
+                var replay=issue(owner,p);replay.accountCreated=true;replay.welcomeEmailStatus=p.welcomeDelivery?p.welcomeDelivery.status:'unconfirmed';return replay;
+              }
+              fail('registration_unavailable');
+            }
             var client=profileFields(input.client,email),cred=credentials(input.password);
+            var registrationId=String(input.registrationId||'');
+            if(registrationId&&!/^[a-f0-9-]{16,80}$/i.test(registrationId))fail('invalid_request');
             p={email:email,client:client,credentials:cred,credentialVersion:1,createdAt:now};
+            if(registrationId)p.registrationReceipt=key('registration',owner+':'+registrationId);
             env.put('profiles',owner,p);
+            var welcomeStatus=welcome(owner,p,['es','en','fr'].indexOf(input.lang)>=0?input.lang:'es');
           }else{
             var pass=String(input.password||'');
             if(pass.length>128)fail('invalid_credentials');
@@ -93,7 +121,7 @@ var InnovaVerifiedAccess = (function () {
             if(!cred||cred.algorithm!=='pbkdf2-sha256-hmac-v1'||!env.equal(cred.hash,candidate))fail('invalid_credentials');
           }
           env.put('limits',work,{start:now,count:0});
-          return issue(owner,p);
+          var result=issue(owner,p);if(input.action==='signup'){result.accountCreated=true;result.welcomeEmailStatus=welcomeStatus;}return result;
         }
         if(input.action==='forgot'){
           var email=cleanEmail(input.email),owner=key('email',email),day=new Date(now).toISOString().slice(0,10);
@@ -104,10 +132,13 @@ var InnovaVerifiedAccess = (function () {
           var global=env.get('limits','reset-global')||{date:day,count:0};
           if(global.date!==day)global={date:day,count:0};
           if(global.count>=80||!env.canSend())fail('try_later');
+          var outbound=env.get('limits','transactional-mail')||{};
+          if(outbound.date===day&&outbound.count>=80)fail('try_later');
           env.put('limits','reset:'+owner,{last:now,date:day,count:limit.count+1});
           env.put('limits','reset-global',{date:day,count:global.count+1});
           var p=env.get('profiles',owner);
           if(p){
+            if(!reserveMail())fail('try_later');
             var id=env.random('reset'),token=env.random('reset-link');
             var previous=env.get('latestChallenge',owner);
             if(previous){var old=env.get('challenges',previous.id);if(old&&old.purpose==='password-reset'){old.used=true;env.put('challenges',previous.id,old);}}

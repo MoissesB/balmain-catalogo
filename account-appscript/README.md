@@ -1,4 +1,20 @@
-# Innova — acceso por Apps Script: borrador y evidencia
+# Innova — acceso por Apps Script: implementación y evidencia
+
+## Correos transaccionales — 14-12-2026
+
+Este apartado actualiza los estados históricos de más abajo. El acceso sigue siendo correo y contraseña; el registro nuevo envía ahora bienvenida y «Olvidé mi contraseña» solicita recuperación. Login, completar perfil y guardar selección no envían bienvenida. No hay campaña ni envío retroactivo a cuentas existentes.
+
+`EmailTemplates.js` genera HTML y texto alternativo en ES/EN/FR con logo propio, estructura de tablas de 600px, estilos esenciales inline, botón y URL alternativa. From real: cuenta ejecutora autorizada de Google, con nombre Innova Boutique; Reply-To: `info@innova-eyewear.com`, publicado en el portal. No se configura un From de dominio sin alias autorizado.
+
+La cuenta se persiste antes de enviar bienvenida. Un recibo de registro ligado a la identidad y contraseña permite repetir una solicitud cuya respuesta se perdió sin sobrescribir datos. El estado de envío se guarda antes de MailApp: se intenta como máximo una vez. No se reenvía automáticamente un resultado ambiguo, porque MailApp no ofrece clave de idempotencia. Si falla el correo, la cuenta sigue válida y la interfaz comunica que no pudo confirmar el envío. El presupuesto compartido limita a 80 intentos diarios y consulta la cuota real; mantiene los límites anteriores de recuperación y respuestas equivalentes para direcciones conocidas y desconocidas.
+
+Recuperación conserva enlace HTTPS oficial en fragmento, diez minutos, un uso, límites y revocación de sesiones tras cambiar contraseña. Ninguna contraseña o dato de perfil se inserta en los correos. Sin tracking ni adjuntos.
+
+Validación: 38 pruebas Node; integración real Google QA v6 capture con identidades `.invalid` (registro, repetición sin duplicar correo, login, recuperación, cambio de contraseña, perfil propio y logout). Se añadió después la comprobación previa del presupuesto compartido para conservar la neutralidad también al agotarse, cubierta por prueba adicional. Plantillas legibles a 320px y escritorio en Edge, sin desbordamiento, seis combinaciones idioma/propósito. El comportamiento de aviso por fallo de bienvenida se comprobó en una simulación local.
+
+Dos muestras de diseño se enviaron exclusivamente al buzón propio ya autorizado el 14-12-2026 a las 12:00 Europe/Madrid. MailApp aceptó ambas y Gmail mostró ambas en Inbox, con asuntos prefijados «PRUEBA INNOVA 20261214». Se verificó From Innova Boutique / cuenta titular y Reply-To público. Son muestras claramente rotuladas: no crean cuenta y el enlace de recuperación es ficticio. La función temporal de envío fue retirada del editor antes de publicar. No se enviaron pruebas a clientes. Gmail confirmó recepción de las muestras; no se afirma recepción universal ni prueba de Outlook.
+
+Previews públicos previstos: https://innova-boutique.com/review/emails/ (ES/EN/FR, enlaces ficticios rotulados). Se publican solo archivos rastreados; `_qa-*` queda fuera. La versión y ejecución definitivas se registran en la entrega al cerrar. Rollback: commit anterior `30c3980` para frontend y versión 5 del mismo despliegue de Apps Script para API, sin cambiar URL, propiedades ni datos. No revertir versiones QA a producción.
 
 Estado del 12-12-2026: el titular confirmó publicar correo y contraseña. API de producción actualizada a versión 5, conservando URL, secreto privado y almacenamiento. El frontend de este cambio se publica mediante el flujo existente main/Pages; la ejecución y las comprobaciones públicas se comunican en el resultado de publicación.
 No se han importado, modificado ni eliminado perfiles, pedidos, selecciones o documentos existentes. El acceso antiguo sigue deshabilitado.

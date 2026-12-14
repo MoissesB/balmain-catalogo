@@ -1,0 +1,14 @@
+Restablece tu contraseña
+
+Hemos recibido una solicitud para restablecer la contraseña de tu cuenta.
+Abre el enlace y elige una contraseña nueva para volver a entrar en Innova Boutique.
+
+Crear nueva contraseña:
+https://innova-boutique.com/access/?lang=es#reset=0000000000000000000000000000000000000000000000000000000000000000&token=1111111111111111111111111111111111111111111111111111111111111111
+
+Este enlace caduca en 10 minutos y solo se puede usar una vez.
+Si no solicitaste este cambio, ignora este correo. Tu contraseña no cambiará.
+
+¿Necesitas ayuda? info@innova-eyewear.com
+Innova Boutique · Innova Eyewear
+https://innova-boutique.com/
