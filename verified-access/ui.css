@@ -12,6 +12,12 @@
 .verified-dialog label{display:grid;gap:5px;font:13px/1.4 Arial,sans-serif}
 .verified-dialog form{display:grid;gap:12px}
 .verified-dialog input{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #aaa;border-radius:0;font:16px/1.3 Arial,sans-serif}
+.verified-field{display:grid;gap:5px}
+.verified-password{display:block;position:relative;min-width:0}
+.verified-password input{padding-right:52px;min-height:48px}
+.verified-dialog .verified-password-toggle{position:absolute;right:2px;top:2px;bottom:2px;width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#333;display:grid;place-items:center}
+.verified-password-toggle .verified-eye-slash{display:none}
+.verified-password-toggle[aria-pressed=true] .verified-eye-slash{display:block}
 .verified-dialog p{font:14px/1.5 Arial,sans-serif;overflow-wrap:anywhere}
 .verified-dialog [role=status]{min-height:20px;color:#4a4a4a}
 .verified-dialog a{color:inherit}
