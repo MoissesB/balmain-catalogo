@@ -2,14 +2,15 @@
 var INNOVA_ACCESS_BUILD='live';
 function doGet() {
   var live=INNOVA_ACCESS_BUILD==='live';
-  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,auth:'password-v1',mail:'transactional-v1',enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,auth:'password-v1',mail:'transactional-v1',taskMail:'task-mail-v1',enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(event) {
   var output;
   try {
     if (!event || !event.postData || event.postData.contents.length > 150000) throw new Error('invalid_request');
-    output = verifiedRequest(JSON.parse(event.postData.contents));
+    var input=JSON.parse(event.postData.contents);
+    output = input&&input.action==='task-assignment.send'?innovaTaskNotification_(input):verifiedRequest(input);
   } catch (error) {
     var allowed = /^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
     output = {ok:false, error:allowed.test(error.message) ? error.message : 'unavailable'};
@@ -77,9 +78,40 @@ function innovaEnvironment_() {
       var mail=InnovaTransactionalEmail.render(message);
       if(capture){var captured=Object.assign({},message);captured.preview={subject:mail.subject,text:mail.text,html:mail.html};outbox.push(captured);return;}
       if(props.getProperty('LOGIN_RETURN_URL')!=='https://innova-boutique.com/access/')throw new Error('setup_required');
-      MailApp.sendEmail({to:message.to,subject:mail.subject,name:mail.name,replyTo:mail.replyTo,body:mail.text,htmlBody:mail.html});
+      innovaDeliverMail_(message.to,mail);
     }
   };
+}
+
+// Same provider and sender; no arbitrary recipient or HTML exposed by this action.
+function innovaDeliverMail_(to,mail){
+  MailApp.sendEmail({to:to,subject:mail.subject,name:mail.name,replyTo:mail.replyTo,body:mail.text,htmlBody:mail.html});
+}
+function innovaTaskCrypto_(){
+  return {
+    sign:function(value,secret){var bytes=[];for(var i=0;i<secret.length;i+=2){var b=parseInt(secret.slice(i,i+2),16);bytes.push(b>127?b-256:b);}return Utilities.computeHmacSha256Signature(Utilities.newBlob(value).getBytes(),bytes).map(function(b){return('0'+(b&255).toString(16)).slice(-2);}).join('');},
+    equal:function(a,b){if(a.length!==b.length)return false;var diff=0;for(var i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
+  };
+}
+function innovaTaskNotification_(input){
+  try{
+    if(JSON.stringify(input).length>12000)throw new Error('invalid_request');
+    var props=PropertiesService.getScriptProperties(),config;
+    if(INNOVA_ACCESS_BUILD==='capture'){
+      // Non-secret QA fixture. No real mail or production data can be reached.
+      config={enabled:true,keyId:'innova-analysis-v1',secretHex:'1'.repeat(64),origin:'https://actual-mediumseagreen-dotterel-53.hostingersite.com',recipients:{'11111111-1111-4111-8111-111111111111':{email:'task-qa@example.invalid',name:'QA ficticia',active:true}}};
+    }else{
+      try{config=JSON.parse(props.getProperty('TASK_MAIL_CONFIG')||'null');}catch(error){throw new Error('task_mail_disabled');}
+    }
+    var crypto=innovaTaskCrypto_();
+    // Reject unsigned callers before opening private storage.
+    InnovaTaskMail.authenticate(input,config,crypto,Date.now());
+    var env=innovaEnvironment_();env.sign=crypto.sign;env.equal=crypto.equal;
+    env.deliver=function(to,mail){if(env.capture){env.outbox.push({purpose:'task-assignment',to:to,preview:{subject:mail.subject,html:mail.html,text:mail.text}});return;}innovaDeliverMail_(to,mail);};
+    var result=InnovaTaskMail.execute(input,config,env),response={ok:true,result:result};
+    if(env.capture)response.qaCapture=env.outbox[0]||null;
+    return response;
+  }catch(error){return InnovaTaskMail.response(error);}
 }
 
 // Test-only setup: synthetic identities, captured sends, separate new book.

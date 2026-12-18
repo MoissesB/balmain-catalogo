@@ -1,5 +1,15 @@
 # Innova — acceso por Apps Script: implementación y evidencia
 
+## Extensión de avisos de asignación — 18-12-2026
+
+Contrato backend a backend: [TASK-MAIL-CONTRACT.md](TASK-MAIL-CONTRACT.md). La acción `task-assignment.send` es independiente de `forgot`/`reset` y de las identidades de Boutique. Reutiliza el mismo MailApp, remitente y entrega HTML/texto. Firma HMAC con clave propia, ventana de cinco minutos, destinatarios resueltos mediante padrón privado, URL construida solo para el portal autorizado. No admite destinatario, HTML ni URL libres. Sin `TASK_MAIL_CONFIG` válido, queda cerrada antes de abrir el almacenamiento privado.
+
+Recibos durables mínimos en `limits`, estado `sending` antes del proveedor y `accepted` después. La repetición exacta del evento devuelve recibo; conflicto de contenido o resultado incierto requieren revisión. No se repiten resultados ambiguos. Presupuesto de20avisos/día, cinco por destinatario, dentro del presupuesto compartido80 y cuota real de MailApp. Ningún cambio a datos de clientes o al núcleo de acceso.
+
+49 pruebas locales aprobadas, incluidas las38 anteriores. Google QA v8 capture: firma real Node/Google compatible, primera captura, repetición sin duplicar, conflicto, firma inválida, destinatario desconocido rechazados. Regresión de signup/bienvenida/login/forgot/reset de un uso/revocación/login/logout con identidad `.invalid` aprobada. Prueba real única al buzón propio ya autorizado: aceptada, recibo repetido sin envío, cuota100→99; recibida en Inbox18dic17:28Europe/Madrid. Helper de prueba solo en editor y retirado antes de publicar. No se crearon tarjetas reales ni se hicieron envíos a terceros.
+
+Configuración privada de producción pendiente: nueva clave compartida, padrón validado e integración del adapter por el dueño del portal. Ejemplo sin credenciales: [task-mail-config.example.json](task-mail-config.example.json). No activar con el fixture público de QA, no usar secretos de Boutique, no liberar pendientes históricos al conectar. Rollback API: versión7 del mismo despliegue; conservación de URL, propiedades y libros. Producción v9 publicada el18dic17:33Europe/Madrid, mismoendpoint y task-mail-v1 cerrado sinTASK_MAIL_CONFIG; health y rechazos revalidados. Confirmación puntual de credencial persistente y adapter/padrón del portal pendientes.
+
 ## Correos transaccionales — 14-12-2026
 
 Este apartado actualiza los estados históricos de más abajo. El acceso sigue siendo correo y contraseña; el registro nuevo envía ahora bienvenida y «Olvidé mi contraseña» solicita recuperación. Login, completar perfil y guardar selección no envían bienvenida. No hay campaña ni envío retroactivo a cuentas existentes.
