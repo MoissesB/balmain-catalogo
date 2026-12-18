@@ -1,5 +1,18 @@
 # Innova — contrato task-mail-v1 (18-12-2026)
 
+## Estado vigente: activación QA autorizada, versión10
+
+La confirmación puntual de crear/guardar la clave fue recibida del titular y ejecutada. Producción v10 del18dic17:43 mantiene la mismaURL, cuentaMailApp, acceso y recuperación. TASK_MAIL_CONFIG está habilitada exclusivamente con una entrada QA propia validada, testOnly:true: asunto obligatorio «[PRUEBA INNOVA API]» y aviso de conexión ficticia. Ningún destinatario del equipo/cliente está habilitado todavía.
+
+La credencial aleatoria32bytes se creó en carpeta local de acceso restringido y se guardó en ScriptProperties, nunca en Git, URL, logs o esta documentación. Ubicación privada comunicada directamente al dueño del portal. El adapter de su backend debe consumir esas variables; este chat no editó su repo ni Hostinger. No hay otra aprobación de la clave pendiente para este alcance.
+
+Prueba HTTP real con la clave productiva: primer evento accepted/duplicate:false; repetición del mismo evento accepted/duplicate:true sin otro envío; destinatario desconocido rechazado; firma incorrecta rechazada. Gmail Inbox confirmó un correo «[PRUEBA INNOVA API] Innova · Nueva tarea asignada» a17:47Europe/Madrid. Es una tarjeta ficticia, no una tarea creada.50tests locales aprobados; health conserva acceso/password-v1 y transactional-v1, sesión falsa rechazada. El campo testOnly procede solo del padrón privado; el request no puede habilitarlo.
+
+Pendiente del dueño del portal: adaptar/conectar backend y usar el mismo reciboQA para verificar sin otro envío. Mantener detenida la cola real e histórica. Antes de destinatarios reales hace falta padrón UUID→correo/nombreactivo validado/autorizado. No inferir esta ampliación a partir de la autorización inicialQA.
+
+Rollback inmediato: TASK_MAIL_CONFIG.enabled=false conservando clave/padrón; para retirar código nuevo, seleccionar versión7 del mismo endpoint. La versión9 precedente documentada abajo es histórica y cerrada por defecto solo cuando falta/desactiva la configuración; al retroceder a9 hay que desactivar también la propiedad. No borrar cuentas/selecciones/registros ni cambiar claves deBoutique.
+
+
 Estado inicial confirmado: Apps Script v7, live/password-v1/transactional-v1/enabled, cuenta ejecutora autorizada. Este contrato añade una acción independiente al mismo endpoint público existente; no usar forgot/reset para tarjetas. No editar el portal desde este checkout.
 
 ## Petición backend a backend
@@ -64,7 +77,7 @@ La firma y el payload no son una contraseña del usuario. Aun así no deben regi
 Estado QA18dic: cuota real inicial100 destinatarios disponibles. Prueba propia única aceptada y repetición deduplicada; cuota99. Recibida en Inbox del titular a17:28Europe/Madrid, asunto «[PRUEBA INNOVA 20261218] Innova · Nueva tarea asignada». From y Reply-To contrastados. La clave de esta prueba fue efímera en memoria del editor, nunca guardada en propiedades ni en un despliegue. Helpers temporales retirados; QA v8 usa únicamente fixture sinsecreto y .invalid. Activación de producción pendiente de clave privada compartida/padrón.
 
 
-## Estado de publicación18dic17:33Europe/Madrid
+## Antecedente: publicación18dic17:33Europe/Madrid (sustituido por activaciónQA anterior)
 
 Producción actualizada a versión9, mismaURL/permisos/propiedades/libros. Interfaz task-mail-v1 publicada y cerrada por falta de TASK_MAIL_CONFIG: POST task-assignment.send devuelve task_mail_disabled. Health conserva live/password-v1/transactional-v1/enabled:true; tokenfalso y accesoantiguo rechazados. QA v8 sigue fijada a capture. Código del editor releído y comparado exactamente con el bundlelimpio; helpersdeenvioreal ausentes.
 
