@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
 function fixture(items=[],code=''){
- const context={order:{items,specialCode:code}};
+ const context={order:{items,specialCode:code},window:{INNOVA_VERIFIED_CONFIG:{enabled:true},INNOVA_VERIFIED_ACCESS:{identity:()=>({email:'qa@example.invalid',registrationRequired:false})}}};
  const constants=src.slice(src.indexOf('  const MINIMUM_ORDER_UNITS'),src.indexOf('  const HERO_PROGRESS_KEY'));
  const special=src.slice(src.indexOf('  const specialOrderEnabled'),src.indexOf('  const shell ='));
  const funcs=src.slice(src.indexOf('  function groupItemsByBrand('),src.indexOf('  function resolveOrderItemImage('));

@@ -564,15 +564,16 @@
     };
   }
 
-  async function mutateSignedSelection(change) {
+  async function mutateSignedSelection(change, preserveItems = true) {
     const api=window.INNOVA_VERIFIED_ACCESS;
     if(!api?.identity() || api.identity().registrationRequired){api?.open();return false;}
     const account=api.identity();
-    try { await api.validateSession(); if(api.identity()!==account)return false; order=window.INNOVA_ORDER_STORE.update(change);renderOrder();return true; }
+    try { await api.validateSession(); if(api.identity()!==account)return false; order=window.INNOVA_ORDER_STORE.update(change);renderOrder(preserveItems);return true; }
     catch { if(status)status.textContent='Inicia sesión para modificar tu selección.';api.open();return false; }
   }
   window.addEventListener('innova-verified:changed',()=>{order=readOrder();renderOrder();});
-  window.addEventListener('innova-order:changed',()=>{order=readOrder();renderOrder();});
+  window.addEventListener('innova-verified:ready',()=>{order=readOrder();renderOrder();});
+  window.addEventListener('innova-order:changed',()=>{order=readOrder();renderOrder(Boolean(document.activeElement?.matches('[data-order-quantity]')));});
   function renderOrder(preserveItems = false) {
     const special = specialOrderEnabled();
     const totalUnits = order.items.reduce((total, item) => total + Number(item.quantity || 0), 0);
@@ -587,7 +588,7 @@
     if (brandsLabel) brandsLabel.textContent = completedBrands === 1 ? "marca incluida" : "marcas incluidas";
     const progress = orderMinimumStatus();
     const verifiedIdentity=window.INNOVA_VERIFIED_ACCESS?.identity();
-    const verifiedRequired=Boolean(window.INNOVA_VERIFIED_CONFIG?.enabled || window.INNOVA_CUSTOMER_ACCOUNT_DISABLED);
+    const verifiedRequired=true;
     const clientErrors = verifiedIdentity ? (verifiedIdentity.registrationRequired ? {name:'Completa el registro de Mi cuenta.'} : {}) : verifiedRequired ? {name:'Inicia sesión en Mi cuenta para descargar tu PDF.'} : clientValidationErrors();
     document.querySelector('.order-client')?.toggleAttribute('hidden',verifiedRequired||Boolean(verifiedIdentity));
     const ready = order.items.length > 0 && progress.complete && Object.keys(clientErrors).length === 0;
@@ -708,7 +709,7 @@
       button.addEventListener("click", async () => {
         await mutateSignedSelection(current => {
           current.items = current.items.filter(item => item.key !== button.dataset.orderRemove);
-        });
+        }, false);
         saveOrder();
       });
     });
