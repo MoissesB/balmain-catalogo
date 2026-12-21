@@ -1,0 +1,8 @@
+{
+  "name": "innova-boutique-akoni-pilot",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test:akoni": "node --test tests/akoni-pilot.test.cjs tests/order-store.test.cjs verified-access/sync.test.cjs"
+  }
+}

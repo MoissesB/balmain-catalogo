@@ -564,6 +564,15 @@
     };
   }
 
+  async function mutateSignedSelection(change) {
+    const api=window.INNOVA_VERIFIED_ACCESS;
+    if(!api?.identity() || api.identity().registrationRequired){api?.open();return false;}
+    const account=api.identity();
+    try { await api.validateSession(); if(api.identity()!==account)return false; order=window.INNOVA_ORDER_STORE.update(change);renderOrder();return true; }
+    catch { if(status)status.textContent='Inicia sesión para modificar tu selección.';api.open();return false; }
+  }
+  window.addEventListener('innova-verified:changed',()=>{order=readOrder();renderOrder();});
+  window.addEventListener('innova-order:changed',()=>{order=readOrder();renderOrder();});
   function renderOrder(preserveItems = false) {
     const special = specialOrderEnabled();
     const totalUnits = order.items.reduce((total, item) => total + Number(item.quantity || 0), 0);
@@ -578,7 +587,7 @@
     if (brandsLabel) brandsLabel.textContent = completedBrands === 1 ? "marca incluida" : "marcas incluidas";
     const progress = orderMinimumStatus();
     const verifiedIdentity=window.INNOVA_VERIFIED_ACCESS?.identity();
-    const verifiedRequired=Boolean(window.INNOVA_VERIFIED_CONFIG?.enabled);
+    const verifiedRequired=Boolean(window.INNOVA_VERIFIED_CONFIG?.enabled || window.INNOVA_CUSTOMER_ACCOUNT_DISABLED);
     const clientErrors = verifiedIdentity ? (verifiedIdentity.registrationRequired ? {name:'Completa el registro de Mi cuenta.'} : {}) : verifiedRequired ? {name:'Inicia sesión en Mi cuenta para descargar tu PDF.'} : clientValidationErrors();
     document.querySelector('.order-client')?.toggleAttribute('hidden',verifiedRequired||Boolean(verifiedIdentity));
     const ready = order.items.length > 0 && progress.complete && Object.keys(clientErrors).length === 0;
@@ -638,6 +647,7 @@
     }
 
     if (!itemsRoot) return;
+    if(verifiedRequired&&(!verifiedIdentity||verifiedIdentity.registrationRequired)){itemsRoot.replaceChildren();const message=document.createElement("p");message.textContent="Inicia sesión para ver y modificar tu selección.";const button=document.createElement("button");button.type="button";button.textContent="Crear cuenta / Iniciar sesión";button.onclick=()=>window.INNOVA_VERIFIED_ACCESS?.open();itemsRoot.append(message,button);document.querySelectorAll("[data-order-count]").forEach(node=>node.textContent="0");if(units)units.textContent="0";if(brands)brands.textContent="0";if(status)status.textContent="Inicia sesión para continuar con tu selección.";return;}
     if (preserveItems) {
       itemsRoot.querySelectorAll("[data-order-brand]").forEach((group) => {
         const summary = orderBrandSummary(group.dataset.orderBrand, totals[group.dataset.orderBrand] || 0, special);
@@ -678,26 +688,25 @@
       </section>`; }).join("");
 
     itemsRoot.querySelectorAll("[data-order-quantity]").forEach((input) => {
-      const persistQuantity = () => {
+      const persistQuantity = async () => {
         if (input.value === "") return;
         const item = order.items.find((entry) => entry.key === input.dataset.orderQuantity);
         if (!item) return;
         const value = Math.max(1, Math.min(999, Math.trunc(Number(input.value)) || 1));
-        order = window.INNOVA_ORDER_STORE.update(current => {
+        await mutateSignedSelection(current => {
           const entry = current.items.find(entry => entry.key === input.dataset.orderQuantity);
           if (entry) entry.quantity = value;
         });
-        renderOrder(true);
       };
       input.addEventListener("input", persistQuantity);
-      input.addEventListener("change", () => {
-        persistQuantity();
+      input.addEventListener("change", async () => {
+        await persistQuantity();
         saveOrder();
       });
     });
     itemsRoot.querySelectorAll("[data-order-remove]").forEach((button) => {
-      button.addEventListener("click", () => {
-        order = window.INNOVA_ORDER_STORE.update(current => {
+      button.addEventListener("click", async () => {
+        await mutateSignedSelection(current => {
           current.items = current.items.filter(item => item.key !== button.dataset.orderRemove);
         });
         saveOrder();
@@ -791,6 +800,7 @@
 
   window.addEventListener("message", (event) => {
     if (!["innova-boutique:add-item", "innova-boutique:replace-brand"].includes(event.data?.type)) return;
+    if(window.INNOVA_VERIFIED_CONFIG?.enabled || window.INNOVA_CUSTOMER_ACCOUNT_DISABLED)return;
     const allowed = new Set(config.allowedOrigins || [window.location.origin]);
     if (!allowed.has(event.origin)) return;
     if (event.data.type === "innova-boutique:replace-brand") {

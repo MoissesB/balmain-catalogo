@@ -5,7 +5,7 @@
   // Account access is disabled. This bridge preserves catalogue additions in
   // the existing browser-local selection without creating a login or session.
   window.INNOVA_CUSTOMER_ACCOUNT_DISABLED = true;
-  window.INNOVA_CUSTOMER_REQUIRED = false;
+  window.INNOVA_CUSTOMER_REQUIRED = Boolean(window.INNOVA_AKONI_PILOT);
   window.INNOVA_CUSTOMER_READY = false;
 
   const scriptUrl = document.currentScript?.src || new URL("customer/boot.js", location.href).href;
@@ -23,6 +23,7 @@
 
   window.INNOVA_CUSTOMER_REQUEST_ADD = async intent => {
     await ready;
+    if (window.INNOVA_AKONI_PILOT) return window.INNOVA_AKONI_PILOT.add(intent);
     if (!intent?.id || !intent.item?.brand || !intent.item?.key) throw new Error("invalid_intent");
     if (completed.has(intent.id)) return completed.get(intent.id);
     const order = window.INNOVA_ORDER_STORE.add(intent.item);
@@ -41,7 +42,7 @@
     window.dispatchEvent(new Event("innova-customer:ready"));
     // Independent verified access; legacy email-only account code stays disabled.
     const verified=document.createElement('script');
-    verified.src=new URL('../verified-access/boot.js?v=20261214-password-eye1',scriptUrl).href;
+    verified.src=new URL('../verified-access/boot.js?v=20261222-modes1',scriptUrl).href;
     document.head.append(verified);
   }).catch(error => console.warn("Innova keeps account access disabled; local selection is unavailable.", error));
 })();

@@ -30,7 +30,7 @@
   let renderedLocale=lang();
   const el=(tag,text,attrs={})=>{const e=document.createElement(tag);if(text)e.textContent=text;for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;};
   const dialog=el('dialog',null,{class:'verified-dialog'}),header=el('header'),title=el('h2',t('title')),close=el('button','×',{type:'button','aria-label':t('close')}),body=el('div'),status=el('p',null,{role:'status','aria-live':'polite'});
-  close.onclick=()=>dialog.close();header.append(title,close);dialog.append(header,body,status);document.body.append(dialog);
+  close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dispatchEvent(new Event('innova-verified:closed')));header.append(title,close);dialog.append(header,body,status);document.body.append(dialog);
   const page=document.body.classList.contains('verified-access-page');
   function changed(session){
     if(!session){view='choice';pending=false;}
@@ -112,7 +112,8 @@
     body.append(el('p',t('intro')),form(['email','password'],'login',async data=>enter(await call({action:'login',email:data.email,password:data.password}))),button('forgot',()=>switchView('forgot')));
 
   }
-  const api=window.INNOVA_VERIFIED_ACCESS={identity:()=>sync.identity(),open:()=>{if(!sync.identity()&&!link){view='choice';pending=false;}render();if(!dialog.open)dialog.showModal();},
+  const api=window.INNOVA_VERIFIED_ACCESS={identity:()=>sync.identity(),open:(initialView='choice')=>{if(!sync.identity()&&!link){view=['choice','login','signup'].includes(initialView)?initialView:'choice';pending=false;}render();if(!dialog.open)dialog.showModal();},
+    async validateSession(){const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');try{const result=await call({action:'active',token:s.token,clientId});if(sync.identity()!==s)throw new Error('account_changed');return result;}catch(error){if(error.code==='not_signed_in')sync.clear();throw error;}},
     async ownPdfClient(){const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');const result=await call({action:'exportProfile',token:s.token,explicitDownload:true});if(sync.identity()!==s)throw new Error('account_changed');return result.client;}};
   dispatchEvent(new Event('innova-verified:ready'));dispatchEvent(new Event('innova-verified:changed'));
   let entry;

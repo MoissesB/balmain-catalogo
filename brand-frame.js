@@ -104,6 +104,10 @@
     const url = new URL(brand === "alfred-kerbs" ? route.replace(/^\/+/, "") : "", source.replace(/\/+$/, "/"));
     if (versions[brand]) { url.searchParams.set("v", versions[brand]); url.hash = route; }
     url.searchParams.set("customerAccess", "1");
+    if (window.INNOVA_BRAND_PILOT) {
+      new URLSearchParams(location.search).forEach((value, key) => url.searchParams.set(key, value));
+      if (!url.searchParams.has("mode")) url.searchParams.set("mode", "b2b");
+    }
     return window.INNOVA_LANGUAGE.url(url.href);
   }
 
@@ -124,7 +128,7 @@
   }
 
   function updateOrderCount() {
-    const count = brand === "akoni" && akoniMode === "b2c"
+    const count = window.INNOVA_BRAND_PILOT && !window.INNOVA_VERIFIED_ACCESS?.identity() ? 0 : brand === "akoni" && akoniMode === "b2c"
       ? akoniPersonalCount
       : readGlobalOrder().items.reduce((total, item) => total + Number(item.quantity || 0), 0);
     dock.querySelector("[data-brand-order-count]").textContent = String(count);
@@ -132,9 +136,11 @@
   }
   updateOrderCount();
   window.addEventListener("storage", updateOrderCount);
+    window.addEventListener("innova-verified:changed", updateOrderCount);
+    window.addEventListener("innova-verified:ready", updateOrderCount);
 
   function saveBrandOrder(payload) {
-    if (window.INNOVA_CUSTOMER_REQUIRED) return;
+    if (window.INNOVA_CUSTOMER_REQUIRED || (window.INNOVA_BRAND_PILOT)) return;
     const order = window.INNOVA_ORDER_STORE.snapshot(brand, payload.items, payload.client);
     updateOrderCount();
     frame.contentWindow?.postMessage({
@@ -153,6 +159,7 @@
     loader?.classList.add("is-hidden");
   });
   function showOrder() {
+    if (window.INNOVA_BRAND_PILOT) { window.INNOVA_AKONI_PILOT.openSelection(); return; }
     if (!orderOverlay || !orderFrame) return;
     orderOverlay.hidden = false;
     const orderUrl = window.INNOVA_LANGUAGE.url(`${location.origin}/?embeddedOrder=1&v=20261209-customer-live2#pedido`);
@@ -178,7 +185,7 @@
     }
     if (event.source !== frame.contentWindow || event.origin !== sourceOrigin) return;
     if (event.data?.type === "innova-customer:capabilities") {
-      frame.contentWindow?.postMessage({type:"innova-customer:capabilities",ready:Boolean(window.INNOVA_CUSTOMER_READY),count:readGlobalOrder().items.reduce((s,i)=>s+Number(i.quantity||0),0)},sourceOrigin);
+      frame.contentWindow?.postMessage({type:"innova-customer:capabilities",ready:Boolean(window.INNOVA_CUSTOMER_READY),count:window.INNOVA_BRAND_PILOT&&!window.INNOVA_VERIFIED_ACCESS?.identity()?0:readGlobalOrder().items.reduce((s,i)=>s+Number(i.quantity||0),0)},sourceOrigin);
       return;
     }
     if (event.data?.type === "innova-customer:add" && event.data.item?.brand === brand) {
@@ -237,14 +244,19 @@
       return;
     }
     if (event.data?.type === "innova-boutique:add-item" && event.data.item?.brand === brand) {
-      if(window.INNOVA_CUSTOMER_REQUIRED){window.INNOVA_CUSTOMER_REQUEST_ADD?.({id:crypto.randomUUID(),item:event.data.item}).then(updateOrderCount);return;}
+      if(window.INNOVA_CUSTOMER_REQUIRED || (window.INNOVA_BRAND_PILOT)){window.INNOVA_CUSTOMER_REQUEST_ADD?.({id:crypto.randomUUID(),item:event.data.item}).then(updateOrderCount).catch(() => {});return;}
       window.INNOVA_ORDER_STORE.add(event.data.item);
       updateOrderCount();
       return;
     }
     if (event.data?.type === "innova-brand-route" && event.data.brand === brand) {
       const route = String(event.data.route || "/");
-      const normalized = route.startsWith("/") ? route : `/${route}`;
+      let normalized = route.startsWith("/") ? route : `/${route}`;
+      if(window.INNOVA_BRAND_PILOT && normalized.includes('?')){
+        const parts=normalized.split('?'), params=new URLSearchParams(parts.slice(1).join('?'));
+        for(const key of [...params.keys()])if(['mode','lang','customerAccess','v','fbclid','gclid','msclkid'].includes(key)||key.startsWith('utm_'))params.delete(key);
+        normalized=parts[0]+(params.size?'?'+params:'');
+      }
       if (["jisco", "akoni"].includes(brand) && typeof event.data.title === "string" && event.data.title.length < 180) document.title = event.data.title;
       if (currentRoute() !== normalized) {
         window.history.replaceState(null, "", `#${encodeURI(normalized)}`);
