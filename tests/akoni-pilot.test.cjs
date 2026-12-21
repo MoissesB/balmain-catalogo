@@ -35,6 +35,16 @@ test('dismissed product does not reopen on variant/view changes; next product ca
   const f=fixture();f.gate.setContext(f.context);f.tick();f.gate.dismiss();f.gate.setContext({...f.context,route:'/modelo/astrolis-sol/AKS-546C-55'});f.tick();assert.equal(f.invites(),1);
   f.gate.setContext({...f.context,route:'/modelo/andra-sol/AKS-549A-47'});f.tick();assert.equal(f.invites(),2);
 });
+test('returning to a previously closed product invites again after leaving its page',()=>{
+  const f=fixture('silhouette','/producto/adara-8192');f.gate.setContext(f.context);f.tick();f.gate.dismiss();
+  f.gate.setContext({mode:'b2b',route:'/catalogo'});f.gate.setContext(f.context);f.tick();assert.equal(f.invites(),2);
+});
+test('another open dialog defers the invitation instead of consuming it',()=>{
+  const f=fixture('balmain','/producto.html?slug=admiral');let blocked=true;
+  f.env.invite=()=>blocked?false:undefined;f.gate.setContext(f.context);f.tick();assert.equal([...f.timers.values()][0].delay,1000);
+  blocked=false;f.tick();assert.equal(f.timers.size,0);
+  f.gate.setContext({...f.context,route:'/producto.html?slug=admiral&view=side'});assert.equal(f.timers.size,0);
+});
 test('anonymous add waits for access, then preserves exact SKU and quantity exactly once',async()=>{
   const f=fixture();f.gate.setContext(f.context);assert.equal((await f.gate.request(f.intent)).status,'pending');assert.equal(f.calls.length,0);
   f.user({email:'a@example.invalid',registrationRequired:false});await f.gate.authChanged();await f.gate.authChanged();await f.gate.request(f.intent);

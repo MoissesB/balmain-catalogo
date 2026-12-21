@@ -15,16 +15,20 @@
       env.clear(timer); timer = null;
       if (context.mode !== 'b2b' || owner() || !isProduct(context.route) || dismissed.has(productKey())) return;
       const key = productKey();
-      timer = env.schedule(() => {
+      const attempt = () => {
         if (context.mode === 'b2b' && !owner() && productKey() === key) {
-          dismissed.add(key); env.invite();
+          if(env.invite()===false){timer=env.schedule(attempt,1000);return;}
+          dismissed.add(key);
         }
-      }, 3000);
+      };
+      timer = env.schedule(attempt, 3000);
     }
     function setContext(next) {
+      const previousProduct = productKey();
       const changed = context.route !== next.route || context.mode !== validMode(next.mode);
       if (changed) { cancel(); env.hideInvitation(); }
       context = { route: String(next.route || '/'), mode: validMode(next.mode) };
+      if(changed && previousProduct !== productKey())dismissed.delete(productKey());
       if (changed || !timer) schedule();
     }
     async function commit(task) {

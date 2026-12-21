@@ -2,8 +2,20 @@
   'use strict';
   const script=document.currentScript;
   const brand=script?.dataset.brand || new URL(script.src).searchParams.get('brand');
-  if(!['silhouette','balmain','alfred-kerbs','jisco'].includes(brand))return;
+  if(!['akoni','silhouette','balmain','alfred-kerbs','jisco'].includes(brand))return;
   const query=new URLSearchParams(location.search);
+  const nativeHost=location.origin==='https://thalia-innova.com'||location.origin==='https://moissesb.github.io'||location.origin==='https://alfred-kerbs-innova-eyewear.moisses.chatgpt.site';
+  if(parent===window&&nativeHost&&!/^\/(?:admin|api)(?:\/|$)/.test(location.pathname)){
+    // Keep old advertised entry URLs working, through the same verified access.
+    // Do not create a second session or a separate anonymous selection here.
+    window.INNOVA_CUSTOMER_CATALOG={enabled:true,add:async()=>({status:'cancelled'})};
+    const destination=new URL('https://innova-boutique.com/'+brand+'/');
+    query.forEach((value,key)=>{if(!['customerAccess','v'].includes(key))destination.searchParams.set(key,value);});
+    destination.searchParams.set('mode',query.get('mode')==='b2c'?'b2c':'b2b');
+    destination.hash=brand==='alfred-kerbs'?location.pathname+location.hash:location.hash;
+    location.replace(destination.href);return;
+  }
+  if(brand==='akoni')return;
   // Old wrappers remain compatible until the portal supplies the explicit mode.
   if(parent!==window&&!query.has('mode'))return;
   const mode=query.get('mode')==='b2c'?'b2c':'b2b';

@@ -71,7 +71,7 @@
       if (!api?.validateSession) throw new Error('session_validation_unavailable');
       return api.validateSession();
     },
-    invite: () => { if (document.querySelector('dialog[open]')) return; renderInvitation(); if (!invitation.open) invitation.showModal(); },
+    invite: () => { if (document.querySelector('dialog[open]')) return false; renderInvitation(); if (!invitation.open) invitation.showModal(); return true; },
     hideInvitation: () => invitation.close(),
     openAccess: () => openAccess('choice'),
     commit: intent => {
