@@ -100,7 +100,7 @@
   }
 
   function targetUrl(route) {
-    const versions = {jisco:"20261209-customer-live2",akoni:"20261209-customer-live2",silhouette:"20261209-customer-live2"};
+    const versions = {jisco:"20261209-customer-live2",akoni:"20261222-compact1",silhouette:"20261209-customer-live2"};
     const url = new URL(brand === "alfred-kerbs" ? route.replace(/^\/+/, "") : "", source.replace(/\/+$/, "/"));
     if (versions[brand]) { url.searchParams.set("v", versions[brand]); url.hash = route; }
     url.searchParams.set("customerAccess", "1");
