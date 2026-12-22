@@ -163,7 +163,13 @@ var InnovaVerifiedAccess = (function () {
         }
         var auth = session(input), latest = env.get('latest', auth.session.owner);
         switch (input.action) {
+          case 'quote.submit':
+          case 'quote.status':
+            var quotes=typeof InnovaQuoteRequests!=='undefined'?InnovaQuoteRequests:typeof require==='function'?require('./QuoteRequests.js'):null;
+            if(!quotes)fail('quotes_disabled');
+            return quotes.execute(input,auth,latest,env);
           case 'active': return {signedIn: true, email: auth.user.email, registrationRequired: !auth.user.client,
+            quotesEnabled:Boolean(env.quoteEnabled),
             revision: latest ? latest.revision : 0, selection: latest ? copy(latest.selection) : null,
             clientSequence:latest && latest.clients && latest.clients[input.clientId] ? latest.clients[input.clientId].sequence : 0};
           case 'register':

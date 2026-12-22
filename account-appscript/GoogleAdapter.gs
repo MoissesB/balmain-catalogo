@@ -2,7 +2,7 @@
 var INNOVA_ACCESS_BUILD='live';
 function doGet() {
   var live=INNOVA_ACCESS_BUILD==='live';
-  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,auth:'password-v1',mail:'transactional-v1',taskMail:'task-mail-v1',enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({service:'Innova verified access',build:INNOVA_ACCESS_BUILD,auth:'password-v1',mail:'transactional-v1',taskMail:'task-mail-v1',quotes:live&&PropertiesService.getScriptProperties().getProperty('QUOTE_REQUESTS_ENABLED')==='true'?'quote-v1':null,enabled:live&&PropertiesService.getScriptProperties().getProperty('ACCESS_ENABLED')==='true'})).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(event) {
@@ -10,9 +10,9 @@ function doPost(event) {
   try {
     if (!event || !event.postData || event.postData.contents.length > 150000) throw new Error('invalid_request');
     var input=JSON.parse(event.postData.contents);
-    output = input&&input.action==='task-assignment.send'?innovaTaskNotification_(input):verifiedRequest(input);
+    output = INNOVA_ACCESS_BUILD==='capture'&&input&&input.action==='quote.selftest'?{ok:true,result:innovaQuoteSelfTest_()}:input&&input.action==='task-assignment.send'?innovaTaskNotification_(input):verifiedRequest(input);
   } catch (error) {
-    var allowed = /^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
+    var allowed = /^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|quotes_disabled|request_not_found|idempotency_conflict|empty_selection|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
     output = {ok:false, error:allowed.test(error.message) ? error.message : 'unavailable'};
   }
   return ContentService.createTextOutput(JSON.stringify(output)).setMimeType(ContentService.MimeType.JSON);
@@ -27,7 +27,7 @@ function verifiedRequest(input) {
     if(env.capture&&['signup','forgot'].indexOf(input.action)>=0)result.qaCapture=env.outbox[0]||null;
     return {ok:true,result:result,mode:env.capture?'capture':'live'};
   } catch(error) {
-    var allowed=/^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
+    var allowed=/^(access_disabled|setup_required|invalid_request|invalid_email|required_\w+|invalid_phone|try_later|delivery_unavailable|invalid_or_expired|not_signed_in|already_registered|registration_required|invalid_mutation|revision_conflict|invalid_selection|invalid_item|duplicate_item|invalid_quantity|selection_too_large|explicit_download_required|quotes_disabled|request_not_found|idempotency_conflict|empty_selection|invalid_action|invalid_password|invalid_credentials|registration_unavailable)$/;
     return {ok:false,error:allowed.test(error.message)?error.message:'unavailable'};
   }
 }
@@ -46,6 +46,17 @@ function innovaEnvironment_() {
   function hash(value) {return hex(Utilities.computeHmacSha256Signature(value, secret, Utilities.Charset.UTF_8));}
   var outbox=[];
   return {
+    quoteEnabled:capture||props.getProperty('QUOTE_REQUESTS_ENABLED')==='true',
+    quotePdf:function(row){
+      var pdf=Utilities.newBlob(InnovaQuoteTemplates.pdf(row),'text/html',row.reference+'.html').getAs('application/pdf').setName(row.reference+'.pdf');
+      if(pdf.getBytes().length>8*1024*1024)throw new Error('pdf_too_large');
+      return pdf;
+    },
+    quoteDeliver:function(to,row,audience,pdf){
+      var mail=InnovaQuoteTemplates.email(row,audience);
+      if(capture){outbox.push({purpose:'quote-'+audience,to:to,reference:row.reference,hasPdf:true,preview:mail});return;}
+      MailApp.sendEmail({to:to,subject:mail.subject,name:mail.name,replyTo:mail.replyTo,body:mail.text,htmlBody:mail.html,attachments:[pdf]});
+    },
     capture:capture,outbox:outbox,
     now: function(){return Date.now();},
     hash: hash,
@@ -73,7 +84,7 @@ function innovaEnvironment_() {
       // Prefix JSON chunks with an apostrophe to prevent spreadsheet formula interpretation.
       sheet.getRange(row?row.getRow():sheet.getLastRow()+1,1,1,7).setValues([[key].concat(chunks.map(function(s){return "'"+s;}))]);
     },
-    canSend: function(){return capture||MailApp.getRemainingDailyQuota()>0;},
+    canSend: function(count){return capture||MailApp.getRemainingDailyQuota()>=(count||1);},
     send: function(message){
       var mail=InnovaTransactionalEmail.render(message);
       if(capture){var captured=Object.assign({},message);captured.preview={subject:mail.subject,text:mail.text,html:mail.html};outbox.push(captured);return;}
@@ -154,4 +165,22 @@ function initializePrivateStorage_() {
   props.setProperty('PRIVATE_STORAGE_ID',book.getId());
   props.setProperty('ACCESS_ENABLED','false');
   return 'Private storage created; access remains disabled.';
+}
+
+// Editor-only setup: create the new private request table without touching customer rows.
+function prepareQuoteStorage_(){
+ var p=PropertiesService.getScriptProperties(),id=p.getProperty('PRIVATE_STORAGE_ID');
+ if(!id)throw new Error('Private storage required');
+ var book=SpreadsheetApp.openById(id);
+ if(!book.getSheetByName('quotes'))book.insertSheet('quotes').appendRow(['key','json1','json2','json3','json4','json5','json6']);
+ if(p.getProperty('QUOTE_REQUESTS_ENABLED')!=='true')p.setProperty('QUOTE_REQUESTS_ENABLED','false');
+ return 'Quote storage ready; no email sent. Activation remains separate.';
+}
+function enableQuoteRequests_(){
+ var p=PropertiesService.getScriptProperties();
+ if(INNOVA_ACCESS_BUILD!=='live'||p.getProperty('ACCESS_ENABLED')!=='true')throw new Error('Live access required');
+ if(!SpreadsheetApp.openById(p.getProperty('PRIVATE_STORAGE_ID')).getSheetByName('quotes'))throw new Error('Quote storage required');
+ if(typeof InnovaQuoteRequests==='undefined'||typeof InnovaQuoteTemplates==='undefined')throw new Error('Quote code required');
+ p.setProperty('QUOTE_REQUESTS_ENABLED','true');
+ return 'Quote requests enabled; no email sent by activation.';
 }

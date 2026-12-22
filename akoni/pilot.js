@@ -61,8 +61,8 @@
       const info = el('div'); info.append(el('strong', item.name || item.model), el('p', [item.sku, item.color].filter(Boolean).join(' · ')), el('p', `${t('qty')}: ${item.quantity}`)); row.append(info); selection.append(row);
     }
     selection.append(el('p', t('formal'), { class: 'akoni-small' }), el('p', t('noPayment')));
-    // Review stage: no request endpoint, PDF generation, or transport is activated.
-    selection.append(el('button', t('send'), { type: 'button', disabled: '', class: 'akoni-primary' }), el('p', t('review'), { class: 'akoni-small' }));
+    if(window.INNOVA_QUOTE_UI)selection.append(window.INNOVA_QUOTE_UI.createButton());
+    else selection.append(el('button', t('send'), { type: 'button', disabled: '', class: 'akoni-primary' }), el('p', t('review'), { class: 'akoni-small' }));
   }
   const gate = window.INNOVA_AKONI_CORE.create({
     brand, identity, schedule: (callback, delay) => window.setTimeout(callback, delay), clear: timer => window.clearTimeout(timer),

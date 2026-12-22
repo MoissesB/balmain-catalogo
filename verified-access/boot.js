@@ -113,6 +113,17 @@
 
   }
   const api=window.INNOVA_VERIFIED_ACCESS={identity:()=>sync.identity(),open:(initialView='choice')=>{if(!sync.identity()&&!link){view=['choice','login','signup'].includes(initialView)?initialView:'choice';pending=false;}render();if(!dialog.open)dialog.showModal();},
+    async quoteStatus(requestId){const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');const result=await call({action:'quote.status',token:s.token,requestId});if(sync.identity()!==s)throw new Error('account_changed');return result;},
+    async submitQuote(requestId,expectedItems){
+      const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');
+      const signature=items=>JSON.stringify(items.map(i=>[i.brand,i.key,String(i.sku||''),Number(i.quantity)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
+      const expected=signature(expectedItems);
+      await sync.sync();if(sync.identity()!==s)throw new Error('account_changed');
+      const active=await api.validateSession();if(!active.quotesEnabled)throw Object.assign(new Error('quotes_disabled'),{code:'quotes_disabled'});
+      if(signature(window.INNOVA_ORDER_STORE.read().items)!==expected||signature(active.selection?.items||[])!==expected)throw Object.assign(new Error('selection_changed'),{code:'selection_changed'});
+      const result=await call({action:'quote.submit',token:s.token,requestId,revision:active.revision,lang:lang()});
+      if(sync.identity()!==s)throw new Error('account_changed');return result;
+    },
     async validateSession(){const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');try{const result=await call({action:'active',token:s.token,clientId});if(sync.identity()!==s)throw new Error('account_changed');return result;}catch(error){if(error.code==='not_signed_in')sync.clear();throw error;}},
     async ownPdfClient(){const s=sync.identity();if(!s||s.registrationRequired)throw new Error('not_signed_in');const result=await call({action:'exportProfile',token:s.token,explicitDownload:true});if(sync.identity()!==s)throw new Error('account_changed');return result.client;}};
   dispatchEvent(new Event('innova-verified:ready'));dispatchEvent(new Event('innova-verified:changed'));
