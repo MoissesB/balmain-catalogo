@@ -33,6 +33,7 @@
       if(!['/','/index.html'].includes(url.pathname)&&!/^\/(akoni|silhouette|balmain|jisco|alfred-kerbs)(\/|$)/.test(url.pathname))return;
       if(!url.searchParams.has('mode'))url.searchParams.set('mode',mode);
       url.searchParams.set('lang',lang);
+      new URLSearchParams(location.search).forEach((value,key)=>{if((key.startsWith('utm_')||['gclid','fbclid','msclkid','gbraid','wbraid'].includes(key))&&!url.searchParams.has(key))url.searchParams.set(key,value);});
       if(el.href!==url.href)el.href=url.href;
     });
   }
