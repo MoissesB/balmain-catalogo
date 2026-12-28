@@ -37,16 +37,21 @@ body[data-akoni-mode="b2c"] .brand-catalog-dock__toggle { height: 48px; }
 body[data-akoni-mode="b2c"] .floating-order{display:none!important}
 /* Visitor mode keeps brand navigation, while professional actions remain hidden. */
 body[data-pilot-brand="balmain"][data-akoni-mode="b2c"] :is(.balmain-commercial-help,.balmain-catalog-dock__order-slot){display:none!important}
+/* One desktop visitor ribbon for every brand, using the Balmain dimensions. */
 @media(min-width:681px){
- body[data-pilot-brand="balmain"][data-akoni-mode="b2c"] .balmain-catalog-dock{min-height:48px;grid-template-columns:minmax(0,1fr);grid-template-rows:48px}
- body[data-pilot-brand="balmain"][data-akoni-mode="b2c"] .balmain-catalog-dock__brands{height:48px;grid-column:1;grid-row:1}
- body[data-pilot-brand="balmain"][data-akoni-mode="b2c"] .balmain-catalog-dock__brands>a{padding-block:7px}
- body[data-pilot-brand="balmain"][data-akoni-mode="b2c"] .balmain-catalog-dock__brands img{max-height:30px}
- body[data-pilot-brand="balmain"][data-akoni-mode="b2c"] .balmain-catalog-dock__toggle:not(.is-collapsed){height:48px}
+ body[data-pilot-brand] :is(.brand-catalog-dock__brands,.balmain-catalog-dock__brands)>a{box-sizing:border-box;width:clamp(100px,11vw,170px)}
+ body[data-pilot-brand][data-akoni-mode="b2c"] :is(.brand-catalog-dock,.balmain-catalog-dock){box-sizing:border-box;min-height:48px;grid-template-columns:minmax(0,1fr);grid-template-rows:48px;padding-right:42px}
+ body[data-pilot-brand][data-akoni-mode="b2c"] :is(.brand-catalog-dock__brands,.balmain-catalog-dock__brands){box-sizing:border-box;height:48px;grid-column:1;grid-row:1;display:flex;align-items:stretch;justify-content:center}
+ body[data-pilot-brand][data-akoni-mode="b2c"] :is(.brand-catalog-dock__brands,.balmain-catalog-dock__brands)>a{box-sizing:border-box;width:clamp(100px,11vw,170px);padding:7px 18px;display:grid;place-items:center}
+ body[data-pilot-brand][data-akoni-mode="b2c"] :is(.brand-catalog-dock__brands,.balmain-catalog-dock__brands) img{width:100%;max-width:112px;max-height:30px;object-fit:contain}
+ body[data-pilot-brand][data-akoni-mode="b2c"] :is(.brand-catalog-dock__akoni,.balmain-catalog-dock__akoni strong){font:500 20px/1 Arial,sans-serif;letter-spacing:-.08em}
+ body[data-pilot-brand][data-akoni-mode="b2c"] :is(.brand-catalog-dock__toggle,.balmain-catalog-dock__toggle):not(.is-collapsed){width:42px;height:48px}
+ body[data-pilot-brand][data-akoni-mode="b2c"] :is(.brand-catalog-dock__toggle,.balmain-catalog-dock__toggle).is-collapsed{height:32px}
  body[data-pilot-brand="balmain"][data-akoni-mode="b2c"]:not(.balmain-dock-collapsed){padding-bottom:48px}
 }
 
 @media(max-width:680px){
+ body[data-pilot-brand] :is(.brand-catalog-dock__akoni,.balmain-catalog-dock__akoni strong){font:500 13px/1 Arial,sans-serif;letter-spacing:-.08em}
  body[data-pilot-brand] :is(.brand-catalog-dock,.balmain-catalog-dock){
   box-sizing:border-box;min-height:calc(84px + env(safe-area-inset-bottom));
   grid-template-columns:112px minmax(0,1fr) 36px;grid-template-rows:40px 44px;
@@ -59,7 +64,7 @@ body[data-pilot-brand="balmain"][data-akoni-mode="b2c"] :is(.balmain-commercial-
  body[data-pilot-brand] :is(.brand-catalog-dock__brands,.balmain-catalog-dock__brands)>a{
   box-sizing:border-box;width:auto;min-width:0;max-width:100%;padding:6px 5px;
  }
- body[data-pilot-brand] :is(.brand-catalog-dock__brands,.balmain-catalog-dock__brands) img{max-width:100%;max-height:23px}
+ body[data-pilot-brand] :is(.brand-catalog-dock__brands,.balmain-catalog-dock__brands) img{width:56px;max-width:100%;max-height:23px}
  body[data-pilot-brand] :is(.brand-catalog-dock,.balmain-catalog-dock) .verified-actions{
   grid-column:2;grid-row:2;justify-self:end;align-self:center;gap:4px;max-width:100%;margin-right:4px;
  }
