@@ -1,0 +1,6 @@
+/* Applied before first paint: professional controls never flash in the visitor HOME. */
+html[data-home-mode="b2c"] :is(.selection-section,.floating-order,.verified-actions,.commerce-chat,.order-shell,.global-mega-visual__content,[data-order-open],[data-chat-order],.verified-dialog){display:none!important}
+html[data-home-mode="b2c"]:not([data-home-ready]) :is(.topline,.hero-copy,.innova-copy,.product-brand-row-jisco .product-brand-intro>p,.silhouette-home-feature__content>p){visibility:hidden}
+html[data-home-mode="b2c"] .hero-copy h1{max-width:760px;text-wrap:balance}
+html[data-home-mode="b2c"] .hero-actions{gap:16px}
+@media(max-width:600px){html[data-home-mode="b2c"] .hero-copy h1{font-size:clamp(34px,9vw,54px);line-height:1.04}}
