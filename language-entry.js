@@ -6,7 +6,17 @@
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const requested = new URL(location.href).searchParams.get("lang");
   let locale = [requested, read(storageKey), read("innova-boutique-language"), "es"].find(value => supported.includes(value));
-  function remember() { keys.forEach(key => { try { localStorage.setItem(key, locale); } catch {} }); }
+  function remember() {
+    keys.forEach(key => { try { localStorage.setItem(key, locale); } catch {} });
+    // Per-tab navigation only. Never read or copy credentials, account IDs or selections.
+    try {
+      const current=new URL(location.href),mode=current.searchParams.get('mode');
+      if(current.origin===location.origin&&['b2b','b2c'].includes(mode)){
+        const campaign={};current.searchParams.forEach((value,key)=>{if(key.startsWith('utm_')||['gclid','fbclid','msclkid','gbraid','wbraid'].includes(key))campaign[key]=value;});
+        sessionStorage.setItem('innova-home-return-v1',JSON.stringify({mode,lang:locale,campaign,at:Date.now()}));
+      }
+    } catch {}
+  }
   function localiseUrl(value) {
     const url = new URL(value, location.href);
     const allowed = (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /^(127\.0\.0\.1|localhost)$/.test(url.hostname)) || url.origin === location.origin

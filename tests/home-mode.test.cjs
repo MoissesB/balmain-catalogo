@@ -17,3 +17,15 @@ test('explicit destination modes and campaign values win; external links and ass
  assert.equal(next.searchParams.get('mode'),'b2b');assert.equal(next.searchParams.get('utm_source'),'own');
  for(const url of ['https://example.com/','https://innova-boutique.com/assets/logo.png','mailto:info@innova-eyewear.com'])assert.equal(c.url(url),url);
 });
+const home=fs.readFileSync(require.resolve('../home-mode.js'),'utf8');
+function returnedHome(url,referrer,saved){const location=new URL(url),window={},document={referrer,readyState:'loading',documentElement:{dataset:{}},addEventListener(){}};const sessionStorage={getItem:()=>JSON.stringify(saved)};const history={replaceState(_,__,url){location.href=url;}};vm.runInNewContext(home,{location,window,document,sessionStorage,history,URL,URLSearchParams,addEventListener(){}});return {mode:window.INNOVA_HOME_MODE,url:new URL(location.href)};}
+test('trusted native return restores only per-tab navigation and makes HOME mode explicit',()=>{
+ const f=returnedHome('https://innova-boutique.com/?lang=en','https://thalia-innova.com/',{mode:'b2c',lang:'es',campaign:{utm_source:'keep',gclid:'fake',token:'never'},at:Date.now()});
+ assert.equal(f.mode,'b2c');assert.equal(f.url.searchParams.get('mode'),'b2c');assert.equal(f.url.searchParams.get('lang'),'en');assert.equal(f.url.searchParams.get('utm_source'),'keep');assert.equal(f.url.searchParams.has('token'),false);
+});
+test('explicit B2B wins over previous visitor navigation state',()=>{
+ assert.equal(returnedHome('https://innova-boutique.com/?mode=b2b','https://thalia-innova.com/',{mode:'b2c',at:Date.now()}).mode,'b2b');
+});
+test('new/direct, untrusted or expired returns retain legacy professional default',()=>{
+ for(const [ref,at]of [['',Date.now()],['https://example.com/',Date.now()],['https://thalia-innova.com/',0]])assert.equal(returnedHome('https://innova-boutique.com/',ref,{mode:'b2c',at}).mode,'b2b');
+});

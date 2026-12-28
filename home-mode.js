@@ -1,7 +1,20 @@
 /* Two explicit HOME views; no account, inventory or mail changes. */
 (() => {
   'use strict';
-  const requested=new URLSearchParams(location.search).get('mode');
+  // Native catalogue HOME links may omit mode. Recover only navigation data from this
+  // tab after a trusted catalogue return, then make the resulting URL explicit.
+  const entry=new URL(location.href);
+  if(!entry.searchParams.has('mode'))try{
+    const ref=new URL(document.referrer),saved=JSON.parse(sessionStorage.getItem('innova-home-return-v1')||'null');
+    const trusted=[location.origin,'https://thalia-innova.com','https://alfred-kerbs-innova-eyewear.moisses.chatgpt.site'].includes(ref.origin);
+    if(trusted&&saved&&['b2b','b2c'].includes(saved.mode)&&Date.now()-saved.at<8*60*60*1000){
+      entry.searchParams.set('mode',saved.mode);
+      if(!entry.searchParams.has('lang')&&['es','en','fr'].includes(saved.lang))entry.searchParams.set('lang',saved.lang);
+      for(const [key,value]of Object.entries(saved.campaign||{}))if((key.startsWith('utm_')||['gclid','fbclid','msclkid','gbraid','wbraid'].includes(key))&&!entry.searchParams.has(key))entry.searchParams.set(key,value);
+      history.replaceState(history.state,'',entry.href);
+    }
+  }catch{}
+  const requested=entry.searchParams.get('mode');
   const mode=requested==='b2c'?'b2c':'b2b';
   window.INNOVA_HOME_MODE=mode;
   document.documentElement.dataset.homeMode=mode;
@@ -26,7 +39,7 @@
       for(const selector of ['meta[name="description"]','meta[property="og:description"]'])document.querySelector(selector)?.setAttribute('content',w.seo);
     }
     document.documentElement.dataset.homeReady='true';
-    // Explicit entry mode wins over browser storage. No mode or account state is written to storage.
+    // Explicit entry mode always wins. The shared language bridge keeps only tab navigation context.
     document.querySelectorAll('a[href]').forEach(el=>{
       const url=new URL(el.href,location.href);
       if(url.origin!==location.origin||!/^https?:$/.test(url.protocol))return;
